@@ -5,11 +5,12 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
 import type { LucideIcon } from "lucide-react"
-import { LogOut, Menu, Moon, MoreHorizontal, Sun } from "lucide-react"
+import { LogOut, Menu, Moon, Sun } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { switchThemeWithTransition } from "@/lib/theme-transition"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { IsgleasLogo } from "@/components/brand/isgleas-logo"
+import { IsgleasLiveMark } from "@/components/brand/isgleas-loader"
 import { DesktopRail } from "@/components/shell/desktop-rail"
 
 export interface NavItem {
@@ -131,6 +132,134 @@ function Logo() {
   )
 }
 
+const EASE = "ease-[cubic-bezier(.2,.8,.2,1)]"
+
+function MobileTabBar({
+  tabs,
+  activeHref,
+  moreIsActive,
+  onOpenMenu,
+}: {
+  tabs: NavItem[]
+  activeHref?: string
+  moreIsActive: boolean
+  onOpenMenu: () => void
+}) {
+  // Mitad de los accesos a cada lado del iso.
+  const split = Math.ceil(tabs.length / 2)
+  const cols = tabs.length + 1
+  const activeIndex = tabs.findIndex((tab) => tab.href === activeHref)
+  const activeCol = activeIndex < 0 ? -1 : activeIndex < split ? activeIndex : activeIndex + 1
+
+  const tabLink = (tab: NavItem) => {
+    const isActive = tab.href === activeHref
+    return (
+      <Link
+        key={tab.href}
+        href={tab.href}
+        aria-current={isActive ? "page" : undefined}
+        className={cn(
+          "group relative z-10 flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-semibold tracking-wide outline-none transition-colors duration-200",
+          "focus-visible:ring-2 focus-visible:ring-[#7fc3bd]/70",
+          isActive ? "text-white" : "text-[#8fa3a1] active:text-white",
+        )}
+      >
+        <tab.icon
+          className={cn(
+            "size-[21px] shrink-0 transition-[transform,color,filter] duration-300",
+            EASE,
+            isActive ? "-translate-y-px text-[#7fc3bd] [filter:drop-shadow(0_0_6px_rgb(127_195_189/.6))]" : "group-active:scale-90",
+          )}
+          aria-hidden
+        />
+        <span className="max-w-full truncate px-0.5">{tab.name}</span>
+      </Link>
+    )
+  }
+
+  return (
+    <nav
+      aria-label="Accesos rápidos"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] lg:hidden"
+    >
+      <div
+        className={cn(
+          "pointer-events-auto relative mx-auto max-w-lg rounded-[24px] border border-white/[0.08] text-[#c9d6d4]",
+          "bg-[#0b1d1f]/[0.94] backdrop-blur-xl backdrop-saturate-150",
+          "shadow-[0_1px_0_rgb(255_255_255/.05)_inset,0_22px_50px_-18px_rgb(7_20_21/.75)]",
+        )}
+      >
+        {/* Luz, grilla y brillos, como en el riel */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+          <div
+            className="absolute inset-0 opacity-60 [mask-image:linear-gradient(to_top,black,transparent_80%)]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgb(127 195 189 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(127 195 189 / .07) 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+          />
+          <div className="absolute -left-16 -top-20 size-48 rounded-full bg-[#2f8f87]/25 blur-[60px]" />
+          <div className="absolute -bottom-20 -right-16 size-44 rounded-full bg-[#1f5257]/50 blur-[60px]" />
+        </div>
+        <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#7fc3bd]/45 to-transparent" />
+
+        <div className="relative grid px-1.5 py-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {/* Píldora del activo: se desliza entre columnas */}
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-1.5 left-1.5 transition-[transform,opacity] duration-500",
+              EASE,
+              activeCol < 0 ? "opacity-0" : "opacity-100",
+            )}
+            style={{
+              width: `calc((100% - 12px) / ${cols})`,
+              transform: `translateX(${Math.max(0, activeCol) * 100}%)`,
+            }}
+          >
+            <span
+              className="absolute inset-x-1 inset-y-0 rounded-2xl"
+              style={{
+                background: "linear-gradient(180deg, rgb(127 195 189 / .2), rgb(127 195 189 / .04))",
+                boxShadow: "inset 0 0 0 1px rgb(127 195 189 / .2), 0 8px 24px -10px rgb(47 143 135 / .6)",
+              }}
+            />
+            <span className="absolute left-1/2 top-0 h-[3px] w-6 -translate-x-1/2 rounded-full bg-[#7fc3bd] shadow-[0_0_12px_2px_rgb(127_195_189/.7)]" />
+          </span>
+
+          {tabs.slice(0, split).map(tabLink)}
+
+          {/* El iso de Isgleas: abre el menú con todas las secciones */}
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label="Abrir menú con todas las secciones"
+            className="group relative z-10 flex h-[60px] flex-col items-center justify-end gap-1 pb-[7px] text-[10.5px] font-semibold tracking-wide text-[#8fa3a1] outline-none"
+          >
+            <span
+              className={cn(
+                "absolute -top-5 grid size-[52px] place-items-center rounded-[18px] border transition-[transform,box-shadow,border-color] duration-300",
+                EASE,
+                "bg-[linear-gradient(160deg,#16393c,#0b1d1f_70%)] shadow-[0_14px_30px_-10px_rgb(7_20_21/.9),0_0_0_5px_rgb(11_29_31/.94)]",
+                "group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[#7fc3bd]/70",
+                moreIsActive
+                  ? "border-[#7fc3bd]/60 shadow-[0_14px_30px_-10px_rgb(7_20_21/.9),0_0_0_5px_rgb(11_29_31/.94),0_0_22px_-2px_rgb(127_195_189/.55)]"
+                  : "border-[#7fc3bd]/25",
+              )}
+            >
+              <IsgleasLiveMark className="size-7" />
+            </span>
+            <span className={cn(moreIsActive && "text-white")}>Menú</span>
+          </button>
+
+          {tabs.slice(split).map(tabLink)}
+        </div>
+      </div>
+    </nav>
+  )
+}
+
 export function AppShell({
   children,
   groups,
@@ -232,45 +361,9 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Barra inferior en celular: las secciones de todos los días a un toque */}
-      <nav
-        aria-label="Accesos rápidos"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-      >
-        <div
-          className="mx-auto grid max-w-lg"
-          style={{ gridTemplateColumns: `repeat(${mobileTabs.length + 1}, minmax(0, 1fr))` }}
-        >
-          {mobileTabs.map((tab) => {
-            const isActive = tab.href === activeHref
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors",
-                  isActive ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <tab.icon className="size-6" aria-hidden />
-                <span className="truncate">{tab.name}</span>
-              </Link>
-            )
-          })}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className={cn(
-              "flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold",
-              moreIsActive ? "text-primary" : "text-muted-foreground",
-            )}
-          >
-            <MoreHorizontal className="size-6" aria-hidden />
-            Más
-          </button>
-        </div>
-      </nav>
+      {/* Barra inferior en celular: cápsula oscura flotante, del mismo material que el riel
+          de escritorio. El iso de Isgleas, al centro, abre el menú completo. */}
+      <MobileTabBar tabs={mobileTabs} activeHref={activeHref} moreIsActive={moreIsActive} onOpenMenu={() => setMenuOpen(true)} />
     </div>
   )
 }

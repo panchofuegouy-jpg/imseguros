@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Link from "next/link"
 import { useTheme } from "next-themes"
 import { LogOut, Moon, Pin, PinOff, Sun } from "lucide-react"
+import { DteSignature } from "@/components/brand/dte-signature"
 import { cn } from "@/lib/utils"
 import { switchThemeWithTransition } from "@/lib/theme-transition"
 import { IsgleasLogo } from "@/components/brand/isgleas-logo"
@@ -343,6 +344,8 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
             <span className={label}>{text}</span>
           </button>
         ))}
+        <div className="mx-1 mt-2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <DteSignature labelClassName={label} />
       </div>
     </aside>
     </>

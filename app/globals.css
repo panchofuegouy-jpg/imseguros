@@ -641,3 +641,73 @@
   background: color-mix(in srgb, var(--tag) 18%, transparent);
   border-color: color-mix(in srgb, var(--tag) 35%, transparent);
 }
+
+/* ── Tarjeta de renovación (Por vencer, celular) ─────────────────────────────
+   Borde de 1 px en degradé con la luz del tono de urgencia, cuadrícula sutil que
+   se desvanece desde la esquina del contador y un resplandor del mismo tono.
+   data-tone: danger (≤ 7 días o vencida) · warning (≤ 15) · calm (el resto). */
+.isg-rc {
+  --tone: var(--primary);
+  --tone-a: 55%;
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  padding: 1px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--tone) var(--tone-a), transparent) 0%,
+    color-mix(in oklab, var(--tone) 10%, transparent) 34%,
+    color-mix(in oklab, var(--border) 70%, transparent) 60%,
+    color-mix(in oklab, var(--tone) calc(var(--tone-a) * 0.6), transparent) 100%
+  );
+  box-shadow:
+    0 0 26px -14px color-mix(in oklab, var(--tone) 90%, transparent),
+    0 18px 36px -28px color-mix(in oklab, var(--tone) 60%, transparent);
+}
+.isg-rc[data-tone="danger"] { --tone: var(--destructive); --tone-a: 85%; }
+.isg-rc[data-tone="warning"] { --tone: #d9962b; --tone-a: 75%; }
+.isg-rc[data-tone="calm"] { --tone-a: 45%; }
+
+.isg-rc__body {
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--card);
+}
+/* Cuadrícula */
+.isg-rc__body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--tone) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--tone) 20%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(130% 100% at 100% 0%, #000 0%, transparent 62%);
+  mask-image: radial-gradient(130% 100% at 100% 0%, #000 0%, transparent 62%);
+}
+/* Luz del tono en la esquina del contador y línea de luz en el borde superior */
+.isg-rc__body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 100% 0%, color-mix(in oklab, var(--tone) 20%, transparent), transparent 70%),
+    linear-gradient(90deg, transparent 8%, color-mix(in oklab, var(--tone) 70%, transparent) 60%, transparent 96%) top / 100% 1px no-repeat;
+}
+.isg-rc__body > * { position: relative; z-index: 1; }
+
+/* Contador de días: el dato que manda en la tarjeta */
+.isg-rc__days {
+  color: color-mix(in oklab, var(--tone) 92%, var(--foreground));
+  text-shadow: 0 0 18px color-mix(in oklab, var(--tone) 45%, transparent);
+}
+.isg-rc[data-tone="warning"] .isg-rc__days { color: var(--warning-strong); }
+/* Fecha de vencimiento: segundo dato en importancia, en el tono de la tarjeta */
+.isg-rc__due { color: color-mix(in oklab, var(--tone) 80%, var(--foreground)); }
+.isg-rc[data-tone="warning"] .isg-rc__due { color: var(--warning-strong); }

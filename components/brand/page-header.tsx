@@ -27,7 +27,7 @@ export function PageHeader({ title, actions, className }: PageHeaderProps) {
       className={cn("flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-3", className)}
     >
       <h1 className="min-w-0 truncate font-display text-2xl tracking-[-0.035em] text-foreground">{title}</h1>
-      <div id={PAGE_HEADER_ACTIONS_ID} className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
+      <div id={PAGE_HEADER_ACTIONS_ID} className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden">
         {actions}
       </div>
     </header>
