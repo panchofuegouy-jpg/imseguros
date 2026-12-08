@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Fraunces, Figtree } from 'next/font/google'
+import { Fraunces, Figtree, Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
@@ -15,6 +15,19 @@ const fraunces = Fraunces({
 const figtree = Figtree({
   subsets: ['latin'],
   variable: '--font-figtree',
+  display: 'swap',
+})
+
+// Geist + Geist Mono: tipografía del manual de marca v2.0. Por ahora solo la usan
+// las pantallas de acceso (clase .brand-v2); el resto sigue con Fraunces + Figtree.
+const geist = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist',
+  display: 'swap',
+})
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-geist-mono',
   display: 'swap',
 })
 
@@ -55,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning className={`${fraunces.variable} ${figtree.variable}`}>
+    <html lang="es" suppressHydrationWarning className={`${fraunces.variable} ${figtree.variable} ${geist.variable} ${geistMono.variable}`}>
       <body>
         <ThemeProvider
           attribute="class"

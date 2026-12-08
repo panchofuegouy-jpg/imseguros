@@ -393,3 +393,85 @@
 .driver-popover.isgleas-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--card); }
 .driver-popover.isgleas-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--card); }
 .driver-popover.isgleas-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--card); }
+
+/* ---------------------------------------------------------------------
+   Identidad v2.0 (manualmarca/ISGLEAS-SEGUROS-manual-de-marca.html)
+   Tokens del anexo 11, acotados a .brand-v2 mientras se migra el resto
+   de la app. Hoy los usan las pantallas de acceso (AuthFrame).
+   --------------------------------------------------------------------- */
+.brand-v2 {
+  --background: #f2efea;          /* hueso */
+  --foreground: #142224;          /* tinta 15,2:1 */
+  --card: #faf8f5;                /* papel */
+  --card-foreground: #142224;
+  --popover: #faf8f5;
+  --popover-foreground: #142224;
+  --muted: #e8e3db;               /* piedra */
+  --muted-foreground: #5a6664;
+  --border: #dcd6cc;
+  --input: #d2cbbf;
+  --primary: #1f5257;             /* petróleo 700 */
+  --primary-foreground: #f6f4ef;
+  --secondary: #dcedea;           /* bruma */
+  --secondary-foreground: #173f43;
+  --accent: #dcedea;
+  --accent-foreground: #173f43;
+  --ring: #2f8f87;                /* teal 500 */
+  --led: #f4b63f;                 /* 1 por pantalla */
+  --led-foreground: #2a1d02;
+  --destructive: #b3261e;
+  --radius: 1rem;
+  --shadow-card: 0 1px 2px #1422240f, 0 12px 32px -12px #1f52572e;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
+}
+
+.brand-v2 .font-mono,
+.brand-v2 .brand-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Botones e inputs a 12 px; cards a 16 px (manual, parte 05). */
+.brand-v2 [data-slot="button"],
+.brand-v2 [data-slot="input"] {
+  border-radius: 12px;
+}
+.brand-v2 [data-slot="button"] {
+  transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.brand-v2 [data-slot="button"]:active:not(:disabled) {
+  transform: scale(.98);
+}
+.brand-v2 [data-slot="input"] {
+  background-color: var(--card);
+  height: 2.75rem;
+}
+.brand-v2 [data-slot="input"]:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 28%, transparent);
+}
+
+/* Grilla de 24 px: textura de heros y bandas sobre petróleo. */
+.brand-v2-grid {
+  background-image:
+    linear-gradient(#ffffff0d 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* El LED: un solo punto amarillo por pantalla. */
+.brand-v2-led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: #f4b63f;
+  box-shadow: 0 0 0 2px rgb(244 182 63 / .2), 0 0 10px rgb(244 182 63 / .9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-v2 [data-slot="button"] { transition: none; }
+  .brand-v2 [data-slot="button"]:active:not(:disabled) { transform: none; }
+}
