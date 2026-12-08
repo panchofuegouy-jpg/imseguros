@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server"
 import { resolvePoliciesShare } from "@/lib/policy-share"
 import { formatDate } from "@/lib/format"
 import { PoliciesList } from "./policies-list"
+import { IsgleasLogo } from "@/components/brand/isgleas-logo"
 
 // Página pública (sin login) con las pólizas vigentes de un cliente. Se llega
 // solo con el link firmado que manda el corredor por WhatsApp.
@@ -51,17 +52,16 @@ export default async function SharedPoliciesPage({ params }: { params: Promise<{
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-sidebar px-4 py-5 text-sidebar-foreground sm:px-8">
+      <header className="brand-v2-grid bg-[var(--isg-petroleo-900)] px-4 py-5 text-[var(--isg-ink-dark-2)] sm:px-8">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/nuevo-logo-isgleas-seguros.webp" alt="Isgleas Seguros" className="h-9 w-auto" />
-          <p className="text-right text-xs text-sidebar-foreground/75">Paysandú, Uruguay</p>
+          <IsgleasLogo tone="oscuro" className="w-36" />
+          <p className="brand-mono text-right text-[11px] uppercase tracking-[0.08em] text-[var(--isg-petroleo-300)]">Paysandú, Uruguay</p>
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-8 sm:px-8">
         <p className="text-sm text-muted-foreground">Pólizas vigentes de</p>
-        <h1 className="font-display text-3xl font-medium">{client.nombre}</h1>
+        <h1 className="font-display text-3xl">{client.nombre}</h1>
 
         {!policies?.length ? (
           <p className="mt-8 text-muted-foreground">No hay pólizas vigentes por ahora.</p>

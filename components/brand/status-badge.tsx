@@ -7,7 +7,7 @@ export type StatusTone = "neutral" | "info" | "warning" | "danger" | "success"
 const toneStyles: Record<StatusTone, string> = {
   neutral: "border-border bg-muted text-foreground",
   info: "border-info-strong/20 bg-info-soft text-info-strong",
-  warning: "border-gold/40 bg-warning-soft text-warning-strong",
+  warning: "border-warning-strong/25 bg-warning-soft text-warning-strong",
   danger: "border-destructive/25 bg-danger-soft text-danger-strong",
   success: "border-success-strong/25 bg-success-soft text-success-strong",
 }
@@ -24,7 +24,7 @@ export function StatusBadge({ tone, icon: Icon = CircleDot, children, className 
   return (
     <span
       className={cn(
-        "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-sm font-semibold",
+        "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 py-1 text-sm font-semibold",
         toneStyles[tone],
         className,
       )}

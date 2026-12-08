@@ -13,18 +13,18 @@ import { formatMoney } from "@/lib/format"
 
 /**
  * Guía de estilo viva. Todo lo que se ve acá es el componente real, no una
- * imagen: si algo cambia en el código, cambia acá. Referencia escrita en
- * docs/GUIA_DE_ESTILO.md.
+ * imagen: si algo cambia en el código, cambia acá. La fuente de verdad es el
+ * manual de marca v2.0 (manualmarca/ISGLEAS-SEGUROS-manual-de-marca.html).
  */
 
 const colors = [
-  { token: "background", label: "Marfil", note: "Fondo de la app" },
+  { token: "background", label: "Hueso", note: "Fondo de la app" },
   { token: "card", label: "Papel", note: "Tarjetas y paneles" },
   { token: "foreground", label: "Tinta", note: "Texto principal" },
   { token: "muted-foreground", label: "Tinta suave", note: "Texto secundario" },
   { token: "primary", label: "Petróleo", note: "Acción principal" },
-  { token: "sidebar", label: "Petróleo profundo", note: "Menú lateral" },
-  { token: "gold", label: "Latón", note: "Solo detalles" },
+  { token: "ring", label: "Teal", note: "Foco y datos" },
+  { token: "led", label: "LED", note: "Uno por pantalla" },
   { token: "border", label: "Filete", note: "Bordes" },
 ]
 
@@ -36,25 +36,22 @@ const states = [
 ]
 
 const typeScale = [
-  { className: "font-display text-5xl", sample: "Buen día, Mercedes", note: "Display 48 · saludo de Inicio" },
-  { className: "font-display text-4xl", sample: "Pólizas por vencer", note: "Display 40 · título de página" },
-  { className: "font-display text-2xl", sample: "La cartera en números", note: "Display 26 · sección" },
-  { className: "font-display text-xl", sample: "Vencen esta semana", note: "Display 22 · título de tarjeta" },
+  { className: "font-display text-5xl", sample: "Buen día, Mercedes", note: "Geist 700 · 48 · saludo de Inicio" },
+  { className: "font-display text-4xl", sample: "Pólizas por vencer", note: "Geist 700 · 40 · título de página" },
+  { className: "font-display text-2xl", sample: "La cartera en números", note: "Geist 700 · 26 · sección" },
+  { className: "font-display text-xl", sample: "Vencen esta semana", note: "Geist 700 · 22 · título de tarjeta" },
   { className: "text-lg font-semibold", sample: "Corrales Ledesma Loreley", note: "Sans 19 · nombre en una lista" },
   { className: "text-base", sample: "Avisale al cliente y anotá en qué quedó.", note: "Sans 17 · texto de cuerpo" },
-  { className: "text-sm text-muted-foreground", sample: "Póliza 2221141 · Auto · SURA", note: "Sans 15 · dato secundario" },
-  {
-    className: "text-xs font-semibold uppercase tracking-[0.14em] text-gold-foreground",
-    sample: "Renovaciones",
-    note: "Sans 14 · antetítulo (el mínimo)",
-  },
+  { className: "text-sm text-muted-foreground", sample: "Auto · SURA · vence en 12 días", note: "Sans 15 · dato secundario" },
+  { className: "font-mono text-base font-medium", sample: "Póliza 2221141 · 12/11/2026", note: "Geist Mono 17 · datos exactos" },
+  { className: "eyebrow", sample: "Renovaciones", note: "Geist Mono 12 · +8 % · eyebrow" },
 ]
 
 const principles = [
   ["Que se entienda sola", "Cada pantalla dice qué es y cuál es la acción principal. Si hace falta explicarla, falta ayuda en la pantalla."],
   ["Letra grande, contraste alto", "Nada por debajo de 14px. El cuerpo es de 17px. Contraste AA como mínimo."],
   ["Palabras, no códigos", "«Vence en 3 días», no «3d». «Guardar cliente», no «Submit». Vos, nunca tú."],
-  ["Lujo es calma", "Mucho aire, pocos colores, una serif para títulos. El latón solo como detalle."],
+  ["Petróleo = marca, LED = lo activo", "Fondo hueso, petróleo para la acción y un solo punto amarillo por pantalla. Datos en Geist Mono."],
 ]
 
 export default function StyleGuidePage() {
@@ -71,7 +68,7 @@ export default function StyleGuidePage() {
           <ol className="grid gap-4 text-base sm:grid-cols-2">
             {principles.map(([title, text], index) => (
               <li key={title} className="flex gap-4 rounded-xl bg-muted/50 p-4">
-                <span className="font-display text-3xl text-gold">{index + 1}</span>
+                <span className="font-mono text-3xl font-medium text-ring">{index + 1}</span>
                 <span>
                   <strong className="block font-semibold">{title}</strong>
                   <span className="text-muted-foreground">{text}</span>
@@ -114,7 +111,7 @@ export default function StyleGuidePage() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Tipografía" description="Fraunces para títulos y cifras. Figtree para todo lo demás.">
+        <SectionCard title="Tipografía" description="Geist para leer, Geist Mono para los datos (patentes, pólizas, fechas).">
           <div className="divide-y">
             {typeScale.map((row) => (
               <div
@@ -131,6 +128,7 @@ export default function StyleGuidePage() {
         <SectionCard title="Botones" description="Una sola acción principal (petróleo) por pantalla. Alto mínimo 44px.">
           <div className="flex flex-wrap items-center gap-3">
             <Button>Guardar cliente</Button>
+            <Button variant="led">Acción clave (LED)</Button>
             <Button variant="outline">Cancelar</Button>
             <Button variant="ghost">Ver todos</Button>
             <Button variant="destructive">Sí, eliminar</Button>

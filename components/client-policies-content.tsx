@@ -96,7 +96,7 @@ export function ClientPoliciesContent({ initialPolicies }: ClientPoliciesContent
                       <div className="flex justify-between items-start gap-2">
                         <div>
                           <p className="text-xs text-muted-foreground font-semibold">Póliza</p>
-                          <p className="font-semibold text-sm">{policy.numero_poliza}</p>
+                          <p className="font-mono text-sm font-medium">{policy.numero_poliza}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-xs text-muted-foreground font-semibold">Vence</p>
@@ -195,7 +195,7 @@ export function ClientPoliciesContent({ initialPolicies }: ClientPoliciesContent
                       const aseguradoNombre = policy.nombre_asegurado || policy.clients?.nombre || 'Sin nombre';
                       return (
                         <TableRow key={policy.id}>
-                          <TableCell className="font-semibold truncate">{policy.numero_poliza}</TableCell>
+                          <TableCell className="font-mono font-medium truncate">{policy.numero_poliza}</TableCell>
                           <TableCell>
                             <div className="truncate">
                               <p className="font-medium truncate">{aseguradoNombre}</p>

@@ -915,7 +915,7 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                                 <div className="flex justify-between items-start gap-2">
                                   <div>
                                     <p className="text-xs text-muted-foreground font-semibold">Póliza</p>
-                                    <p className="font-bold text-sm">{policy.numero_poliza}</p>
+                                    <p className="font-mono text-sm font-medium">{policy.numero_poliza}</p>
                                   </div>
                                   <div className="text-right">
                                     <p className="text-xs text-muted-foreground font-semibold">Vence</p>
@@ -996,7 +996,7 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                               <TableBody>
                                 {filteredPolicies.map((policy) => (
                                   <TableRow key={policy.id}>
-                                    <TableCell className="px-1 text-center font-bold min-w-max">{policy.numero_poliza}</TableCell>
+                                    <TableCell className="px-1 text-center font-mono font-medium min-w-max">{policy.numero_poliza}</TableCell>
                                     <TableCell className="border-l border-dashed border-border px-1 text-left text-xs min-w-max">
                                       {policy.notas ? (
                                         <TooltipProvider>

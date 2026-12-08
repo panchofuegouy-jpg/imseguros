@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 interface PageHeaderProps {
-  /** Palabra corta sobre el título, en latón (ej. "Operaciones"). */
+  /** Eyebrow sobre el título, en Geist Mono (ej. "Operaciones"). */
   eyebrow?: string
   title: ReactNode
   description?: ReactNode
@@ -20,7 +20,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
     >
       <div className="min-w-0 space-y-2">
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-foreground">{eyebrow}</p>
+          <p className="eyebrow">{eyebrow}</p>
         )}
         <h1 className="font-display text-3xl text-foreground sm:text-4xl">{title}</h1>
         {description && <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{description}</p>}

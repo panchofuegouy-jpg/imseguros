@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react"
 import { LogOut, Menu, Moon, MoreHorizontal, Sun } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { IsgleasLogo } from "@/components/brand/isgleas-logo"
 
 export interface NavItem {
   name: string
@@ -64,7 +65,7 @@ function SidebarNav({
       {groups.map((group, index) => (
         <div key={group.label ?? index} className="space-y-1">
           {group.label && (
-            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60">
+            <p className="eyebrow px-3 pb-2 !text-sidebar-foreground/70">
               {group.label}
             </p>
           )}
@@ -79,14 +80,14 @@ function SidebarNav({
                 className={cn(
                   "relative flex h-12 items-center gap-3 rounded-xl px-3 text-base font-medium transition-colors duration-150",
                   isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-[0_1px_2px_#1422240f]"
                     : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                 )}
               >
                 {isActive && (
-                  <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-gold" />
+                  <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-sidebar-ring" />
                 )}
-                <item.icon className={cn("size-5 shrink-0", isActive ? "text-gold" : "opacity-80")} aria-hidden />
+                <item.icon className={cn("size-5 shrink-0", isActive ? "text-sidebar-primary" : "opacity-80")} aria-hidden />
                 <span className="truncate">{item.name}</span>
               </Link>
             )
@@ -112,7 +113,7 @@ function SidebarFooter({
   return (
     <div className="space-y-2 border-t border-sidebar-border p-3">
       <div className="flex items-center gap-3 px-2 py-2">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold/20 font-display text-base text-gold">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary font-mono text-sm font-medium text-secondary-foreground">
           {initials(userName) || "·"}
         </span>
         <div className="min-w-0">
@@ -143,8 +144,8 @@ function SidebarFooter({
 function Logo() {
   return (
     <div className="flex h-20 shrink-0 items-center border-b border-sidebar-border px-6">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/nuevo-logo-isgleas-seguros.webp" alt="Isgleas Seguros" className="h-11 w-auto" />
+      <IsgleasLogo tone="claro" className="w-40 dark:hidden" />
+      <IsgleasLogo tone="oscuro" className="hidden w-40 dark:block" />
     </div>
   )
 }

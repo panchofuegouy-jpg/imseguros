@@ -69,7 +69,7 @@ interface Company {
 const STATUS_OPTIONS = [
   { value: 'Pendiente', label: 'Pendiente', color: 'bg-muted-foreground', activeTab: 'pending' },
   { value: 'Contactado', label: 'Contactado', color: 'bg-primary', activeTab: 'pending' },
-  { value: 'En Proceso', label: 'En Proceso', color: 'bg-gold', activeTab: 'pending' },
+  { value: 'En Proceso', label: 'En Proceso', color: 'bg-info-strong', activeTab: 'pending' },
   { value: 'Renovada', label: 'Renovada', color: 'bg-success-strong', activeTab: 'history' },
   { value: 'No Renovada', label: 'No Renovada', color: 'bg-destructive', activeTab: 'pending' },
 ];
@@ -502,13 +502,13 @@ export function PoliciesNearExpirationContent() {
                       <div className="flex justify-between items-start gap-2">
                         <div>
                           <p className="text-xs text-muted-foreground font-semibold">Póliza</p>
-                          <p className="font-bold text-sm">{policy.numero_poliza}</p>
+                          <p className="font-mono text-sm font-medium">{policy.numero_poliza}</p>
                         </div>
                         <div className={`inline-flex items-center justify-center rounded-md border px-2 py-1 text-xs font-semibold ${
                           isUrgent
                             ? 'border-destructive/30 bg-danger-soft text-danger-strong'
                             : daysUntilExpiration <= 15
-                              ? 'border-gold/40 bg-warning-soft text-warning-strong'
+                              ? 'border-warning-strong/25 bg-warning-soft text-warning-strong'
                               : 'border-primary/40 bg-primary/10 text-primary'
                         }`}>
                           {daysUntilExpiration > 0
