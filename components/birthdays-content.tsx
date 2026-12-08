@@ -113,7 +113,7 @@ export function BirthdaysContent({ clients }: BirthdaysContentProps) {
                             isToday
                               ? "border-primary/40 bg-primary/10 text-primary"
                               : daysUntil <= 7
-                                ? "border-gold/40 bg-warning-soft text-warning-strong"
+                                ? "border-warning-strong/25 bg-warning-soft text-warning-strong"
                                 : "border-border bg-muted/40 text-muted-foreground"
                           }`}
                         >
@@ -174,7 +174,7 @@ export function BirthdaysContent({ clients }: BirthdaysContentProps) {
                                 isToday
                                   ? "border-primary/40 bg-primary/10 text-primary"
                                   : daysUntil <= 7
-                                    ? "border-gold/40 bg-warning-soft text-warning-strong"
+                                    ? "border-warning-strong/25 bg-warning-soft text-warning-strong"
                                     : "border-border bg-muted/40 text-muted-foreground"
                               }`}
                             >

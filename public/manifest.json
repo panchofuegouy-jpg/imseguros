@@ -4,8 +4,8 @@
   "description": "Aplicación de seguros Isgleas",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1f2937",
+  "background_color": "#f2efea",
+  "theme_color": "#102a2c",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -57,7 +57,11 @@
       "purpose": "maskable any"
     }
   ],
-  "categories": ["business", "finance", "productivity"],
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "lang": "es",
   "dir": "ltr",
   "scope": "/",

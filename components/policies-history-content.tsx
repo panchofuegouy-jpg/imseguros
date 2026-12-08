@@ -171,7 +171,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <p className="text-xs text-muted-foreground font-semibold">Póliza</p>
-                        <p className="font-bold">{policy.numero_poliza}</p>
+                        <p className="font-mono font-medium">{policy.numero_poliza}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-muted-foreground font-semibold">Vence</p>
@@ -255,7 +255,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                   <TableBody>
                     {paginatedPolicies.map((policy) => (
                       <TableRow key={policy.id}>
-                        <TableCell className="truncate px-2 text-center font-bold">
+                        <TableCell className="truncate px-2 text-center font-mono font-medium">
                           {policy.numero_poliza}
                         </TableCell>
                         <TableCell className="border-l border-dashed border-border px-2">

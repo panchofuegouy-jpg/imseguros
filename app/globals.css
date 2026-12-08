@@ -2,93 +2,105 @@
 @import 'tw-animate-css';
 
 /* =====================================================================
-   Isgleas Seguros — tokens de diseño
-   Referencia completa: docs/GUIA_DE_ESTILO.md · página viva: /admin/guia
+   Isgleas Seguros — tokens de diseño · manual de marca v2.0
+   Fuente de verdad: manualmarca/ISGLEAS-SEGUROS-manual-de-marca.html
+   (anexo 11). Página viva: /admin/guia
 
-   Concepto: "banca privada uruguaya". Marfil cálido, petróleo profundo,
-   latón con moderación. El claro es el tema por defecto: se lee mejor.
+   Regla maestra: petróleo = marca · LED = lo activo · hueso = el aire.
+   Un solo LED amarillo por pantalla. Nunca blanco puro de fondo.
    ===================================================================== */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Superficies */
-  --background: #f6f3ec;          /* marfil */
-  --foreground: #1b2526;          /* tinta */
-  --card: #fffdf8;
-  --card-foreground: #1b2526;
-  --popover: #fffdf8;
-  --popover-foreground: #1b2526;
-  --muted: #eee9de;
-  --muted-foreground: #56615f;    /* 5.9:1 sobre marfil */
-  --border: #e0d9c9;
-  --input: #d6cebd;
+  --background: #f2efea;          /* hueso */
+  --foreground: #142224;          /* tinta · 15,2:1 */
+  --card: #faf8f5;                /* papel */
+  --card-foreground: #142224;
+  --popover: #faf8f5;
+  --popover-foreground: #142224;
+  --muted: #e8e3db;               /* piedra */
+  --muted-foreground: #5a6664;    /* 5,6:1 */
+  --border: #dcd6cc;
+  --input: #d2cbbf;
 
   /* Marca */
-  --primary: #1f5257;             /* petróleo — 8.4:1 con blanco */
-  --primary-foreground: #fbf9f4;
-  --secondary: #e8efed;
+  --primary: #1f5257;             /* petróleo 700 · 8,4:1 */
+  --primary-foreground: #f6f4ef;
+  --secondary: #dcedea;           /* bruma */
   --secondary-foreground: #173f43;
-  --accent: #e8efed;
+  --accent: #dcedea;
   --accent-foreground: #173f43;
-  --ring: #2f6f73;
-  --gold: #a8844a;                /* latón — solo decorativo */
-  --gold-foreground: #7a5d2c;     /* latón para texto — 4.9:1 */
+  --ring: #2f8f87;                /* teal 500 · foco, datos (no texto chico) */
+  --led: #f4b63f;                 /* sol 500 · 1 por pantalla */
+  --led-foreground: #2a1d02;
 
   /* Estados: siempre con ícono + palabra, nunca solo color */
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --danger-soft: #f9e4e1;
+  --danger-soft: #fbedea;
   --danger-strong: #8c1d17;
-  --warning-soft: #fbeed5;
+  --warning-soft: #fcf3e1;
   --warning-strong: #7f4d00;
-  --success-soft: #e0f0e5;
+  --success-soft: #eaf5ee;
   --success-strong: #1f6b3d;
-  --info-soft: #e3ecf4;
-  --info-strong: #2b5578;
+  --info-soft: #e8f3f1;
+  --info-strong: #1f5257;
 
-  /* Gráficos: derivados de la marca */
+  /* Gráficos */
   --chart-1: #1f5257;
-  --chart-2: #b08d57;
-  --chart-3: #5e9c94;
-  --chart-4: #7a8c99;
-  --chart-5: #b86b4b;
-  --chart-6: #cdbb94;
+  --chart-2: #2f8f87;
+  --chart-3: #7fc3bd;
+  --chart-4: #f4b63f;
+  --chart-5: #8a918e;
+  --chart-6: #c9c2b6;
 
-  /* Barra lateral: petróleo profundo en ambos temas (el logo es blanco) */
-  --sidebar: #102a2c;
-  --sidebar-foreground: #c6d4d1;
-  --sidebar-primary: #fbf9f4;
-  --sidebar-primary-foreground: #102a2c;
-  --sidebar-accent: #17393b;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f4245;
-  --sidebar-ring: #b08d57;
+  /* Barra lateral clara (manual 2.0) */
+  --sidebar: #ede9e2;
+  --sidebar-foreground: #4a5755;
+  --sidebar-primary: #1f5257;
+  --sidebar-primary-foreground: #f6f4ef;
+  --sidebar-accent: #faf8f5;
+  --sidebar-accent-foreground: #142224;
+  --sidebar-border: #dcd6cc;
+  --sidebar-ring: #2f8f87;
 
-  --radius: 0.75rem;
+  /* Escala del manual usada fuera de los tokens semánticos */
+  --isg-petroleo-300: #7fc3bd;
+  --isg-petroleo-900: #102a2c;
+  --isg-ink-dark-2: #9fb1ae;
+  --isg-ink-dark-3: #6e8481;
+
+  --radius: 1rem;                 /* 16 · cards */
+  --shadow-card: 0 1px 2px #1422240f, 0 12px 32px -12px #1f52572e;
+  --dur-rapido: 120ms;
+  --dur-base: 200ms;
+  --dur-lento: 320ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 .dark {
-  --background: #0e1718;
+  --background: #0b1415;
   --foreground: #edf1ef;
-  --card: #142122;
+  --card: #132224;
   --card-foreground: #edf1ef;
   --popover: #172627;
   --popover-foreground: #edf1ef;
-  --muted: #1b2b2c;
-  --muted-foreground: #a4b3b0;
-  --border: #253739;
+  --muted: #17292b;
+  --muted-foreground: #9fb1ae;
+  --border: #22383a;
   --input: #2d4143;
 
-  --primary: #5fb0a6;
-  --primary-foreground: #0b1c1d;
-  --secondary: #1d3335;
-  --secondary-foreground: #d7e6e3;
-  --accent: #1d3335;
-  --accent-foreground: #d7e6e3;
-  --ring: #5fb0a6;
-  --gold: #c9a56b;
-  --gold-foreground: #d9b77c;
+  --primary: #7fc3bd;
+  --primary-foreground: #071415;
+  --secondary: #17393b;
+  --secondary-foreground: #dcedea;
+  --accent: #17393b;
+  --accent-foreground: #dcedea;
+  --ring: #7fc3bd;
+  --led: #ffc94d;
+  --led-foreground: #2a1d02;
 
   --destructive: #e5675d;
   --destructive-foreground: #1a0806;
@@ -98,20 +110,24 @@
   --warning-strong: #f0c677;
   --success-soft: #16301f;
   --success-strong: #8fd3a6;
-  --info-soft: #172a3a;
-  --info-strong: #9cc3e6;
+  --info-soft: #17393b;
+  --info-strong: #9fd8d2;
 
-  --chart-1: #5fb0a6;
-  --chart-2: #c9a56b;
-  --chart-3: #8fc7bf;
-  --chart-4: #9aabb7;
-  --chart-5: #d98d6d;
-  --chart-6: #e0d1ad;
+  --chart-1: #7fc3bd;
+  --chart-2: #4fa9a1;
+  --chart-3: #b9dad5;
+  --chart-4: #ffc94d;
+  --chart-5: #8a918e;
+  --chart-6: #5a6664;
 
-  --sidebar: #0a1415;
-  --sidebar-foreground: #b5c4c1;
-  --sidebar-accent: #13292a;
+  --sidebar: #071415;
+  --sidebar-foreground: #9fb1ae;
+  --sidebar-primary: #7fc3bd;
+  --sidebar-primary-foreground: #071415;
+  --sidebar-accent: #132224;
+  --sidebar-accent-foreground: #edf1ef;
   --sidebar-border: #1a3033;
+  --sidebar-ring: #7fc3bd;
 }
 
 @theme inline {
@@ -134,8 +150,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-gold: var(--gold);
-  --color-gold-foreground: var(--gold-foreground);
+  --color-led: var(--led);
+  --color-led-foreground: var(--led-foreground);
   --color-danger-soft: var(--danger-soft);
   --color-danger-strong: var(--danger-strong);
   --color-warning-soft: var(--warning-soft);
@@ -159,12 +175,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  /* Geist para leer, Geist Mono para los datos (patentes, pólizas, fechas). */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Radios del manual: 8 badges · 12 botones e inputs · 16 cards · 24 modales */
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
@@ -191,13 +208,13 @@
   --text-4xl--line-height: 1.1;
 
   /* Sombras cálidas y suaves (tinte tinta, no negro puro) */
-  --shadow-2xs: 0 1px 1px 0 rgb(27 37 38 / 0.04);
-  --shadow-xs: 0 1px 2px 0 rgb(27 37 38 / 0.05);
-  --shadow-sm: 0 1px 2px 0 rgb(27 37 38 / 0.05), 0 2px 6px -2px rgb(27 37 38 / 0.06);
-  --shadow: 0 1px 2px 0 rgb(27 37 38 / 0.05), 0 4px 12px -4px rgb(27 37 38 / 0.08);
-  --shadow-md: 0 2px 4px -1px rgb(27 37 38 / 0.06), 0 8px 20px -6px rgb(27 37 38 / 0.10);
-  --shadow-lg: 0 4px 8px -2px rgb(27 37 38 / 0.06), 0 16px 32px -8px rgb(27 37 38 / 0.14);
-  --shadow-xl: 0 8px 16px -4px rgb(27 37 38 / 0.08), 0 24px 48px -12px rgb(27 37 38 / 0.18);
+  --shadow-2xs: 0 1px 1px 0 rgb(20 34 36 / 0.04);
+  --shadow-xs: 0 1px 2px 0 rgb(20 34 36 / 0.05);
+  --shadow-sm: 0 1px 2px 0 rgb(20 34 36 / 0.05), 0 2px 6px -2px rgb(20 34 36 / 0.06);
+  --shadow: 0 1px 2px 0 rgb(20 34 36 / 0.05), 0 4px 12px -4px rgb(20 34 36 / 0.08);
+  --shadow-md: 0 2px 4px -1px rgb(20 34 36 / 0.06), 0 8px 20px -6px rgb(20 34 36 / 0.10);
+  --shadow-lg: 0 4px 8px -2px rgb(20 34 36 / 0.06), 0 16px 32px -8px rgb(20 34 36 / 0.14);
+  --shadow-xl: 0 8px 16px -4px rgb(20 34 36 / 0.08), 0 24px 48px -12px rgb(20 34 36 / 0.18);
 
   /* Motion: una sola escala de tiempos y curvas para toda la app.
      Entrar es más lento que salir; salir rápido se siente responsivo. */
@@ -213,7 +230,6 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-size: var(--text-base);
-    font-feature-settings: "ss01", "cv11";
   }
   h1, h2, h3 {
     text-wrap: balance;
@@ -320,21 +336,34 @@
    Utilidades de marca
    --------------------------------------------------------------------- */
 
-/* Títulos y cifras grandes: serif con óptica de display. */
+/* Títulos y cifras grandes: Geist 700 con interletrado negativo (−3 %). */
 @utility font-display {
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
-/* Filete de latón: el único adorno de la marca. */
-@utility gold-rule {
-  height: 2px;
-  width: 2.5rem;
-  border-radius: 9999px;
-  background: var(--gold);
+/* Eyebrow: Geist Mono 12, mayúsculas, +8 %. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
 }
+
+/* El LED: un solo punto amarillo por pantalla (lo vigente, lo nuevo). */
+@utility led-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--led);
+  box-shadow: 0 0 0 2px rgb(244 182 63 / .2), 0 0 10px rgb(244 182 63 / .9);
+}
+
 
 /* El tour guiado (driver.js) con la identidad de la app. */
 .driver-popover.isgleas-tour {
@@ -348,9 +377,10 @@
   font-family: var(--font-sans);
 }
 .driver-popover.isgleas-tour .driver-popover-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.375rem;
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 .driver-popover.isgleas-tour .driver-popover-description {
@@ -395,61 +425,13 @@
 .driver-popover.isgleas-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--card); }
 
 /* ---------------------------------------------------------------------
-   Identidad v2.0 (manualmarca/ISGLEAS-SEGUROS-manual-de-marca.html)
-   Tokens del anexo 11, acotados a .brand-v2 mientras se migra el resto
-   de la app. Hoy los usan las pantallas de acceso (AuthFrame).
+   Pantallas de acceso (AuthFrame). Los tokens ya son globales; acá solo
+   quedan los ajustes propios del login.
    --------------------------------------------------------------------- */
-.brand-v2 {
-  --background: #f2efea;          /* hueso */
-  --foreground: #142224;          /* tinta 15,2:1 */
-  --card: #faf8f5;                /* papel */
-  --card-foreground: #142224;
-  --popover: #faf8f5;
-  --popover-foreground: #142224;
-  --muted: #e8e3db;               /* piedra */
-  --muted-foreground: #5a6664;
-  --border: #dcd6cc;
-  --input: #d2cbbf;
-  --primary: #1f5257;             /* petróleo 700 */
-  --primary-foreground: #f6f4ef;
-  --secondary: #dcedea;           /* bruma */
-  --secondary-foreground: #173f43;
-  --accent: #dcedea;
-  --accent-foreground: #173f43;
-  --ring: #2f8f87;                /* teal 500 */
-  --led: #f4b63f;                 /* 1 por pantalla */
-  --led-foreground: #2a1d02;
-  --destructive: #b3261e;
-  --radius: 1rem;
-  --shadow-card: 0 1px 2px #1422240f, 0 12px 32px -12px #1f52572e;
-  --ease: cubic-bezier(.2, .8, .2, 1);
-
-  /* Escala del manual usada en el panel de marca */
-  --isg-petroleo-300: #7fc3bd;
-  --isg-petroleo-900: #102a2c;
-  --isg-ink-dark-2: #9fb1ae;
-  --isg-ink-dark-3: #6e8481;
-
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: normal;
+.brand-mono {
+  font-family: var(--font-mono);
 }
 
-.brand-v2 .font-mono,
-.brand-v2 .brand-mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-}
-
-/* Botones e inputs a 12 px; cards a 16 px (manual, parte 05). */
-.brand-v2 [data-slot="button"],
-.brand-v2 [data-slot="input"] {
-  border-radius: 12px;
-}
-.brand-v2 [data-slot="button"] {
-  transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
-}
-.brand-v2 [data-slot="button"]:active:not(:disabled) {
-  transform: scale(.98);
-}
 .brand-v2 [data-slot="input"] {
   background-color: var(--card);
   height: 2.75rem;
@@ -467,20 +449,6 @@
   background-size: 24px 24px;
 }
 
-/* El LED: un solo punto amarillo por pantalla. */
-.brand-v2-led {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  flex: none;
-  background: #f4b63f;
-  box-shadow: 0 0 0 2px rgb(244 182 63 / .2), 0 0 10px rgb(244 182 63 / .9);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brand-v2 [data-slot="button"] { transition: none; }
-  .brand-v2 [data-slot="button"]:active:not(:disabled) { transform: none; }
-}
 
 /* Panel de acceso: la grilla se ilumina alrededor del puntero. */
 .auth-hero-spotlight {

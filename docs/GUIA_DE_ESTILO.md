@@ -12,34 +12,41 @@ La usuaria principal es la dueña de la corredora: más de 55 años, no técnica
 1. **Que se entienda sola.** Cada pantalla tiene un título, una frase que explica para qué sirve y una acción principal evidente.
 2. **Letra grande, contraste alto.** Nada por debajo de 14px. Cuerpo de 17px. Contraste WCAG AA mínimo.
 3. **Palabras, no códigos.** «Vence en 3 días», no «3d». «Guardar cliente», no «Submit». Voseo rioplatense, nunca «tú».
-4. **Lujo es calma.** Mucho aire, pocos colores, serif en títulos, latón solo como detalle. Nada de neón, gradientes ni vidrio.
+4. **Petróleo = marca, LED = lo activo, hueso = el aire.** Un solo punto amarillo por pantalla. Nada de neón, gradientes ni vidrio.
+
+## Identidad v2.0
+
+La fuente de verdad es el **manual de marca v2.0**: `manualmarca/ISGLEAS-SEGUROS-manual-de-marca.html`.
+Si algo de esta guía lo contradice, gana el manual. Reemplaza al manual 1.0 (Fraunces, latón y logotipo turquesa).
 
 ## Color
 
-Concepto: *banca privada uruguaya*. Tema claro por defecto; el oscuro es opcional (botón en el menú).
+Tema claro por defecto; el oscuro es opcional (botón en el menú).
 
 | Token | Claro | Uso |
 |---|---|---|
-| `--background` | `#f6f3ec` marfil | Fondo |
-| `--card` | `#fffdf8` papel | Tarjetas, paneles, campos |
-| `--foreground` | `#1b2526` tinta | Texto |
-| `--muted-foreground` | `#56615f` | Texto secundario (5.9:1) |
-| `--primary` | `#1f5257` petróleo | Botón principal, enlaces, foco |
-| `--sidebar` | `#102a2c` | Menú lateral (en ambos temas; el logo es blanco) |
-| `--gold` / `--gold-foreground` | `#a8844a` / `#7a5d2c` | Filetes, ítem activo, antetítulos. Nunca en botones |
-| `--border` / `--input` | `#e0d9c9` / `#d6cebd` | Bordes |
+| `--background` | `#f2efea` hueso | Fondo. Nunca blanco puro |
+| `--card` | `#faf8f5` papel | Tarjetas, paneles, campos |
+| `--foreground` | `#142224` tinta | Texto (15,2:1) |
+| `--muted-foreground` | `#5a6664` | Texto secundario (5,6:1) |
+| `--primary` | `#1f5257` petróleo 700 | Botón principal, enlaces activos |
+| `--ring` | `#2f8f87` teal 500 | Foco, datos, ítem activo del menú. No para texto chico |
+| `--secondary` / `--accent` | `#dcedea` bruma | Botón secundario, selección |
+| `--led` | `#f4b63f` sol | **Uno por pantalla**: lo vigente, lo nuevo, la acción clave (`<Button variant="led">`). Nunca como texto sobre claro |
+| `--sidebar` | `#ede9e2` | Menú lateral claro |
+| `--border` / `--input` | `#dcd6cc` / `#d2cbbf` | Bordes |
 
 **Estados** — pares `*-soft` (fondo) + `*-strong` (texto/ícono): `success`, `warning`, `danger`, `info`.
 Un estado **siempre** lleva ícono + palabra (`<StatusBadge>`), nunca solo color.
 
-**Gráficos** — `--chart-1` a `--chart-6`, derivados de la marca. Preferir barras con el número escrito a tortas.
+**Gráficos** — `--chart-1` a `--chart-6`: petróleo, teal, teal claro, sol, gris y piedra.
 
 **Prohibido:** `bg-red-500`, `text-green-600`, `#hex` o `bg-black` en componentes. Todo sale de tokens.
 
 ## Tipografía
 
-- **Fraunces** (`font-display`): títulos de página, de sección y cifras grandes.
-- **Figtree** (`font-sans`, por defecto): todo lo demás.
+- **Geist** (`font-sans`, por defecto): toda la interfaz. Títulos con `font-display` (700, −3 %).
+- **Geist Mono** (`font-mono`): datos exactos — número de póliza, patente, fechas, montos chicos — y eyebrows (`eyebrow`).
 
 | Clase | Tamaño | Uso |
 |---|---|---|
@@ -49,29 +56,35 @@ Un estado **siempre** lleva ícono + palabra (`<StatusBadge>`), nunca solo color
 | `text-lg font-semibold` | 19 | Nombre en una lista |
 | `text-base` | 17 | Cuerpo |
 | `text-sm` | 15 | Dato secundario |
-| `text-xs` | 14 | **El mínimo.** Antetítulos y encabezados de tabla |
+| `font-mono font-medium` | — | Número de póliza, patente, fechas |
+| `eyebrow` | 12 mono | Antetítulos en mayúsculas, +8 % |
 
 La escala está redefinida en `@theme` (`--text-xs` = 14px, etc.), así que `text-xs` ya no es diminuto. No usar `text-[10px]` ni similares.
-Mayúsculas solo en antetítulos cortos con `tracking`; nunca en datos, buscadores ni tablas enteras.
 
 ## Espacio, forma y movimiento
 
-- Radios: tarjetas `rounded-2xl`, campos y botones `rounded-lg`, pastillas `rounded-full`.
-- Sombras cálidas y suaves (`shadow-sm` en tarjetas, `shadow-xl` en diálogos).
+- Radios: badges `rounded-sm` (8), botones y campos `rounded-md` (12), tarjetas `rounded-lg`/`rounded-2xl` (16–24).
+- Sombras suaves de dos capas (`--shadow-card`).
 - Alto mínimo de lo que se toca: **44px** (`h-11`); 48px en celular.
-- Movimiento: `--ease-emphasized` para entrar, `--ease-exit` para salir. Se respeta `prefers-reduced-motion`.
+- Movimiento: `--dur-rapido` 120 ms (hover, foco), `--dur-base` 200 ms (menús, tabs), `--dur-lento` 320 ms (modales). Se respeta `prefers-reduced-motion`.
+
+## Logo e íconos
+
+- `components/brand/isgleas-logo.tsx`: `IsgleasLogo` (tono `claro` u `oscuro`) e `IsgleasSymbol`. Siempre con «SEGUROS» debajo.
+- `public/brand/`: logo en PNG claro y negativo, ícono simple en SVG.
+- Íconos PWA (`public/icon-*.png`, `apple-touch-icon.png`) con el Refugio completo; `favicon.ico` con la versión simple.
 
 ## Componentes de marca (`components/brand/`)
 
 | Componente | Para qué |
 |---|---|
-| `PageHeader` | Antetítulo + título serif + frase + acciones. Toda pantalla empieza con uno |
-| `SectionCard` | Bloque con título serif y cuerpo |
+| `PageHeader` | Eyebrow + título + frase + acciones. Toda pantalla empieza con uno |
+| `SectionCard` | Bloque con título y cuerpo |
 | `StatCard` | Una cifra grande con su explicación; clickeable si tiene `href` |
 | `StatusBadge`, `ExpiryBadge`, `RenewalStatusBadge` | Estados con ícono + palabra |
 | `EmptyState` | Vacío que enseña: qué va acá y botón para hacerlo |
 | `HelpTip` | «?» que explica un campo (popover, funciona con toque) |
-| `AuthFrame` | Marco de login y recuperación de contraseña |
+| `AuthFrame` + `AuthHero` | Marco de login y recuperación de contraseña, con el Refugio animado |
 
 Formatos en `lib/format.ts`: `formatDate` (15/10/2026), `formatDateLong` (15 de octubre), `formatMoney` ($ 12.500 / U$S 1.200), `daysUntil`, `relativeDays`.
 **Fechas `AAAA-MM-DD` siempre con `parseDateOnly`/`formatDate`**: `new Date("2026-09-30")` se lee en UTC y en Uruguay muestra el día anterior.

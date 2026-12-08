@@ -104,7 +104,7 @@ export function CreateObligationDialog({ companies }: { companies: Company[] }) 
                   key={option.id} type="button" onClick={() => setPolicy(option)}
                   className="w-full rounded-md border p-3 text-left text-sm transition hover:bg-accent"
                 >
-                  <span className="font-medium">{option.numero_poliza}</span>
+                  <span className="font-mono font-medium">{option.numero_poliza}</span>
                   <span className="block text-xs text-muted-foreground">
                     {option.clients?.nombre || "Sin titular"}
                     {option.companies?.name ? ` · ${option.companies.name}` : ""}
@@ -117,7 +117,7 @@ export function CreateObligationDialog({ companies }: { companies: Company[] }) 
           <form className="grid gap-4" onSubmit={submit}>
             <div className="flex items-start justify-between gap-3 rounded-md border bg-muted/40 p-3 text-sm">
               <div>
-                <p className="font-medium">{policy.numero_poliza}</p>
+                <p className="font-mono font-medium">{policy.numero_poliza}</p>
                 <p className="text-xs text-muted-foreground">{policy.clients?.nombre || "Sin titular"}</p>
               </div>
               <Button type="button" size="sm" variant="ghost" onClick={() => setPolicy(null)}>Cambiar</Button>

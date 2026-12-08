@@ -139,7 +139,7 @@ export function CreateClaimDialog({ basePath, policy, trigger, onCreated }: Prop
                   onClick={() => setSelected(option)}
                   className="w-full rounded-md border p-3 text-left text-sm transition hover:bg-accent"
                 >
-                  <span className="font-medium">{option.numero_poliza}</span>
+                  <span className="font-mono font-medium">{option.numero_poliza}</span>
                   <span className="ml-2 text-muted-foreground">{option.companies?.name || "Sin compañía"}</span>
                   <span className="block text-xs text-muted-foreground">
                     {option.clients?.nombre || "Sin titular"}
@@ -154,7 +154,7 @@ export function CreateClaimDialog({ basePath, policy, trigger, onCreated }: Prop
             <div className="rounded-md border bg-muted/40 p-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-medium">{selected.numero_poliza}</p>
+                  <p className="font-mono font-medium">{selected.numero_poliza}</p>
                   <p className="text-xs text-muted-foreground">
                     {selected.clients?.nombre || "Sin titular"}
                     {selected.companies?.name ? ` · ${selected.companies.name}` : ""}

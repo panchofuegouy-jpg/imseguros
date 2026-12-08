@@ -22,7 +22,7 @@ export function GreetingHeader({ pendingCount }: { pendingCount: number }) {
 
   return (
     <header data-tour="page-header" className="space-y-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-foreground">{dateLabel}</p>
+      <p className="eyebrow">{dateLabel}</p>
       <h1 className="font-display text-4xl text-foreground sm:text-5xl">
         {now ? greeting(now) : "Hola"}
         {name ? `, ${name}` : ""}

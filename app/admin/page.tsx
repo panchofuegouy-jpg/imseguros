@@ -373,7 +373,6 @@ export default async function AdminDashboard() {
             <h2 id="resumen" className="font-display text-2xl">
               La cartera en números
             </h2>
-            <span className="gold-rule" aria-hidden />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard

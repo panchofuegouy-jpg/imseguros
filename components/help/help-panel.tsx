@@ -38,7 +38,7 @@ export function HelpPanel() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md">
           <SheetHeader className="gap-2 border-b bg-accent/40 px-6 py-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-foreground">Ayuda</p>
+            <p className="eyebrow">Ayuda</p>
             <SheetTitle className="text-3xl">{section.title}</SheetTitle>
             <SheetDescription className="text-base leading-relaxed">{section.intro}</SheetDescription>
           </SheetHeader>

@@ -61,11 +61,11 @@ export function PoliciesList({ policies }: { policies: SharedPolicy[] }) {
                 <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
-                    Póliza {p.numero}
+                    Póliza <span className="font-mono font-medium">{p.numero}</span>
                     <span className="font-normal text-muted-foreground"> · {[p.company, p.tipo].filter(Boolean).join(" · ")}</span>
                   </p>
                   {p.detail && <p className="mt-0.5 text-sm text-foreground/80">{p.detail}</p>}
-                  <p className="mt-1 text-sm text-muted-foreground">Vigencia {p.vigencia}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Vigencia <span className="font-mono">{p.vigencia}</span></p>
                 </div>
               </div>
               {p.file && (

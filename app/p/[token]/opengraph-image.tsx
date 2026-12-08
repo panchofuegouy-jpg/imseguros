@@ -4,7 +4,7 @@ import path from "path"
 import { createAdminClient } from "@/lib/supabase/server"
 import { resolvePoliciesShare } from "@/lib/policy-share"
 
-// Vista previa del link (WhatsApp, etc.): logo de IM Seguros y nombre del cliente.
+// Vista previa del link (WhatsApp, etc.): logo de Isgleas Seguros y nombre del cliente.
 
 export const runtime = "nodejs"
 export const alt = "Tus pólizas · Isgleas Seguros"
@@ -31,10 +31,10 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     cantidad = count ?? 0
   }
 
-  // ImageResponse no lee webp: el logo de Isgleas va en una copia png.
+  // Logo horizontal en negativo (manual v2.0), generado en PNG en public/brand.
   const toDataUrl = async (file: string) =>
     `data:image/png;base64,${(await readFile(path.join(process.cwd(), "public", file))).toString("base64")}`
-  const logo = await toDataUrl("nuevo-logo-isgleas-seguros.png")
+  const logo = await toDataUrl("brand/isgleas-logo-negativo.png")
 
   // WhatsApp recorta los costados de la vista previa: todo va centrado en el medio de la imagen.
   return new ImageResponse(
@@ -54,9 +54,9 @@ export default async function Image({ params }: { params: Promise<{ token: strin
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt="" width={274} height={100} />
-        <div style={{ width: 80, height: 4, background: "#a8844a", marginTop: 36, marginBottom: 28 }} />
-        <div style={{ fontSize: 32, color: "#b9cfcf" }}>
+        <img src={logo} alt="" width={320} height={100} />
+        <div style={{ width: 14, height: 14, background: "#f4b63f", boxShadow: "0 0 18px #f4b63f", marginTop: 40, marginBottom: 30 }} />
+        <div style={{ fontSize: 32, color: "#9fb1ae" }}>
           {cantidad === 1 ? "Tu póliza vigente" : cantidad > 1 ? `Tus ${cantidad} pólizas vigentes` : "Tus pólizas"}
         </div>
         <div
@@ -69,7 +69,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
             marginTop: 10,
           }}
         >
-          {nombre || "IM Seguros"}
+          {nombre || "Isgleas Seguros"}
         </div>
       </div>
     ),
