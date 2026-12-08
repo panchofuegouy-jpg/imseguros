@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { createContext, useContext, useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { FileSignature,
   BarChart3,
@@ -52,8 +52,20 @@ const NAV_GROUPS: NavGroup[] = [
 
 const MOBILE_TABS: NavItem[] = [inicio, clientes, porVencer, cobranza]
 
-export function AdminLayout({ children }: AdminLayoutProps) {
-  const [user, setUser] = useState<any>(null)
+/** true cuando el shell ya está montado por app/admin/layout.tsx: las páginas no lo vuelven a montar. */
+const ShellMounted = createContext(false)
+
+// Usuario en memoria: al volver a montar (otra pestaña del navegador, recarga parcial) no se espera de nuevo.
+let cachedUser: any = null
+
+export function AdminLayout(props: AdminLayoutProps) {
+  const mounted = useContext(ShellMounted)
+  if (mounted) return <>{props.children}</>
+  return <AdminShell {...props} />
+}
+
+function AdminShell({ children }: AdminLayoutProps) {
+  const [user, setUser] = useState<any>(cachedUser)
   const [newClientOpen, setNewClientOpen] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
@@ -65,6 +77,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         router.push("/login")
         return
       }
+      cachedUser = userData
       setUser(userData)
     }
     checkUser()
@@ -78,6 +91,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }, [user, pathname])
 
   const handleSignOut = async () => {
+    cachedUser = null
     await signOut()
     router.push("/login")
   }
@@ -92,8 +106,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <LoadingScreen />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <LoadingScreen label="Preparando tu panel" className="min-h-screen" />
       </div>
     )
   }
@@ -112,7 +126,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="min-w-0 flex-1">
             <GlobalSearch />
           </div>
-          <Button data-tour="new" onClick={() => setNewClientOpen(true)} className="rounded-full">
+          <Button data-tour="new" onClick={() => setNewClientOpen(true)} className="h-10 rounded-xl bg-gradient-to-b from-[#2f6f73] to-[#1f5257] px-4 text-sm shadow-[0_1px_0_rgb(255_255_255/.18)_inset,0_8px_20px_-8px_rgb(31_82_87/.7)] transition-[height,box-shadow,filter] duration-[420ms] ease-[cubic-bezier(.2,.8,.2,1)] hover:brightness-110 hover:shadow-[0_1px_0_rgb(255_255_255/.2)_inset,0_10px_28px_-8px_rgb(47_143_135/.8)] group-data-[compact=true]/top:h-7 group-data-[compact=true]/top:rounded-lg group-data-[compact=true]/top:px-3 dark:from-[#7fc3bd] dark:to-[#4fa9a1] dark:text-[#071415]">
             <Plus aria-hidden />
             <span className="hidden sm:inline">Nuevo cliente</span>
             <span className="sr-only sm:hidden">Nuevo cliente</span>
@@ -130,7 +144,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </>
       }
     >
-      {children}
+      <ShellMounted.Provider value={true}>{children}</ShellMounted.Provider>
     </AppShell>
     </ShellUserContext.Provider>
   )

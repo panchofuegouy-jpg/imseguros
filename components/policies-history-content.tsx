@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, FileText, RefreshCw, Search, MessageCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, RefreshCw, Search, MessageCircle, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { resolvePolicyFileUrl } from "@/lib/policy-file-url";
 import { generateWhatsAppPolicyLink } from "@/lib/whatsapp-share";
@@ -55,7 +56,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
   const itemsPerPage = 50;
 
   useEffect(() => {
-    setTopbarActionsContainer(document.getElementById("admin-topbar-actions"));
+    setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"));
   }, []);
 
   const fuzzyMatch = (text: string, search: string): boolean => {
@@ -190,11 +191,11 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <p className="text-muted-foreground font-semibold mb-1">Aseguradora</p>
-                        <p className="truncate">{policy.companies?.name || "N/A"}</p>
+                        <CompanyTag name={policy.companies?.name} />
                       </div>
                       <div>
                         <p className="text-muted-foreground font-semibold mb-1">Tipo</p>
-                        <p className="truncate">{policy.tipo}</p>
+                        <TypeTag tipo={policy.tipo} />
                       </div>
                     </div>
                     {policy.archivo_urls?.length || policy.clients?.telefono ? (
@@ -238,73 +239,66 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
               </div>
 
               {/* Desktop View - Table */}
-              <div className="hidden md:block overflow-hidden rounded-md border border-border/70">
-                <Table className="text-xs">
+              <div className="relative hidden overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] md:block dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
+                <span aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+                <Table className="table-fixed text-sm [&_td]:py-3 [&_th]:h-11">
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[11%] px-2 text-center text-xs">Póliza</TableHead>
-                      <TableHead className="w-[28%] border-l border-dashed border-border px-2 text-xs">Cliente</TableHead>
-                      <TableHead className="w-[10%] border-l border-dashed border-border px-2 text-center text-xs">Aseguradora</TableHead>
-                      <TableHead className="w-[12%] border-l border-dashed border-border px-2 text-center text-xs">Tipo</TableHead>
-                      <TableHead className="w-[11%] border-l border-dashed border-border px-2 text-center text-xs">Inicio</TableHead>
-                      <TableHead className="w-[11%] border-l border-dashed border-border px-2 text-center text-xs">Fin</TableHead>
-                      <TableHead className="w-[9%] border-l border-dashed border-border px-2 text-center text-xs">Doc</TableHead>
-                      <TableHead className="w-[8%] border-l border-dashed border-border px-2 text-center text-xs">Notas</TableHead>
+                    <TableRow className="border-b bg-muted/40 hover:bg-muted/40">
+                      <TableHead className="eyebrow w-[11%] pl-5 !text-muted-foreground">Póliza</TableHead>
+                      <TableHead className="eyebrow w-[26%] !text-muted-foreground">Cliente</TableHead>
+                      <TableHead className="eyebrow w-[12%] text-center !text-muted-foreground">Aseguradora</TableHead>
+                      <TableHead className="eyebrow w-[15%] text-center !text-muted-foreground">Tipo</TableHead>
+                      <TableHead className="eyebrow w-[17%] text-center !text-muted-foreground">Vigencia</TableHead>
+                      <TableHead className="eyebrow w-[12%] text-center !text-muted-foreground">Doc</TableHead>
+                      <TableHead className="eyebrow w-[7%] pr-5 text-center !text-muted-foreground">Notas</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {paginatedPolicies.map((policy) => (
-                      <TableRow key={policy.id}>
-                        <TableCell className="truncate px-2 text-center font-mono font-medium">
-                          {policy.numero_poliza}
+                      <TableRow
+                        key={policy.id}
+                        className="group/row border-border/60 transition-colors duration-200 hover:bg-gradient-to-r hover:from-accent/60 hover:via-accent/20 hover:to-transparent"
+                      >
+                        <TableCell className="relative truncate pl-5">
+                          <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] scale-y-0 rounded-full bg-primary shadow-[0_0_10px_rgb(47_143_135/.6)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/row:scale-y-100" />
+                          <span className="font-mono text-[13px] font-semibold tabular-nums text-primary">{policy.numero_poliza}</span>
                         </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-2">
+                        <TableCell className="truncate">
                           <Link
                             href={`/admin/clientes/${policy.client_id}`}
-                            className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
-                            title={policy.clients?.nombre || "N/A"}
+                            className="block truncate font-semibold text-foreground transition-colors hover:text-primary focus-visible:underline outline-none"
+                            title={policy.clients?.nombre || "Sin cliente"}
                           >
-                            {policy.clients?.nombre || "N/A"}
+                            {policy.clients?.nombre || "Sin cliente"}
                           </Link>
                         </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-1 text-center">
-                          <span className="inline-flex max-w-full truncate rounded-md border border-border/80 bg-muted/40 px-2 py-1 font-semibold text-xs">
-                            {policy.companies?.name || "N/A"}
+                        <TableCell className="text-center">
+                          <CompanyTag name={policy.companies?.name} />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <TypeTag tipo={policy.tipo} />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <span className="inline-flex flex-col items-center font-mono text-xs leading-tight tabular-nums">
+                            <span className="font-semibold text-foreground">{formatPolicyDate(policy.vigencia_fin)}</span>
+                            <span className="text-[11px] text-muted-foreground">desde {formatPolicyDate(policy.vigencia_inicio)}</span>
                           </span>
                         </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-1 text-center">
-                          <span
-                            className="inline-flex max-w-full truncate rounded-md border border-border/80 bg-muted/40 px-2 py-1 font-semibold text-xs"
-                            title={policy.tipo}
-                          >
-                            {policy.tipo}
-                          </span>
-                        </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-1 text-center">
-                          <span className="inline-flex rounded-md border border-border/80 bg-muted/40 px-1.5 py-1 font-semibold text-xs">
-                            {formatPolicyDate(policy.vigencia_inicio)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-1 text-center">
-                          <span className="inline-flex rounded-md border border-border/80 bg-muted/40 px-1.5 py-1 font-semibold text-xs">
-                            {formatPolicyDate(policy.vigencia_fin)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-1 text-center">
+                        <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">
                             {policy.archivo_urls?.length ? (
                               <a
                                 href={resolvePolicyFileUrl(policy.archivo_urls[0])}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-md border border-primary/50 bg-primary/15 px-2 py-1 font-semibold text-foreground hover:bg-primary/25"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-border/70 bg-background/60 px-2 text-xs font-semibold text-primary transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-[0_6px_16px_-8px_rgb(31_82_87/.5)]"
                                 title={`ABRIR DOCUMENTO${policy.archivo_urls.length > 1 ? ` (+${policy.archivo_urls.length - 1})` : ""}`}
                               >
                                 <FileText className="h-3.5 w-3.5" />
                                 {policy.archivo_urls.length > 1 ? `+${policy.archivo_urls.length - 1}` : "VER"}
                               </a>
                             ) : (
-                              <span className="text-muted-foreground">N/A</span>
+                              <span className="inline-flex size-8 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground/50" title="Sin documento">—</span>
                             )}
                             {policy.clients?.telefono && (() => {
                               const waLink = generateWhatsAppPolicyLink(
@@ -320,7 +314,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                                   href={waLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-md border border-success-strong/30 bg-success-soft px-2 py-1 text-success-strong hover:bg-success-soft/70"
+                                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border/70 bg-background/60 text-success-strong transition-all duration-200 hover:-translate-y-px hover:border-success-strong/40 hover:bg-success-soft hover:shadow-[0_6px_16px_-8px_rgb(31_107_61/.5)]"
                                   title="Compartir por WhatsApp"
                                 >
                                   <MessageCircle className="h-3.5 w-3.5 text-success-strong" />
@@ -329,13 +323,13 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                             })()}
                           </div>
                         </TableCell>
-                        <TableCell className="border-l border-dashed border-border px-2 text-center">
+                        <TableCell className="pr-5 text-center">
                           {policy.notas ? (
                             <TooltipProvider>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <span className="block truncate text-muted-foreground text-xs cursor-help border-b border-dotted border-muted-foreground/30">
-                                    {policy.notas.substring(0, 30)}...
+                                  <span className="inline-flex size-8 cursor-help items-center justify-center rounded-lg border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:text-primary" aria-label="Ver notas">
+                                    <StickyNote className="h-3.5 w-3.5" />
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent side="top" className="max-w-xs">
@@ -344,7 +338,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                               </Tooltip>
                             </TooltipProvider>
                           ) : (
-                            <span className="text-muted-foreground text-xs">N/A</span>
+                            <span className="text-xs text-muted-foreground/50">—</span>
                           )}
                         </TableCell>
                       </TableRow>

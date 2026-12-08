@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { X } from "lucide-react"
 import { useShellUser } from "@/components/shell/user-context"
 import { firstName, greeting } from "@/lib/format"
 
@@ -9,31 +10,52 @@ const MONTHS = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ]
+const STORAGE_KEY = "inicio:saludo-cerrado"
 
-/** Saludo con el nombre y la fecha de hoy. Se calcula en el navegador: la hora es la de ella. */
+/**
+ * Saludo en una sola línea, todo con el mismo peso. Se puede cerrar y queda cerrado
+ * hasta el día siguiente. Se calcula en el navegador: la hora es la de ella.
+ */
 export function GreetingHeader({ pendingCount }: { pendingCount: number }) {
   const user = useShellUser()
   const [now, setNow] = useState<Date | null>(null)
+  const [hidden, setHidden] = useState(true)
 
-  useEffect(() => setNow(new Date()), [])
+  useEffect(() => {
+    const date = new Date()
+    setNow(date)
+    setHidden(localStorage.getItem(STORAGE_KEY) === date.toDateString())
+  }, [])
+
+  if (!now || hidden) return null
 
   const name = firstName(user?.displayName)
-  const dateLabel = now ? `Hoy es ${WEEKDAYS[now.getDay()]} ${now.getDate()} de ${MONTHS[now.getMonth()]}` : " "
+  const pending =
+    pendingCount === 0 ? "todo al día" : pendingCount === 1 ? "1 cosa para hoy" : `${pendingCount} cosas para hoy`
+
+  const close = () => {
+    localStorage.setItem(STORAGE_KEY, now.toDateString())
+    setHidden(true)
+  }
 
   return (
-    <header data-tour="page-header" className="space-y-3">
-      <p className="eyebrow">{dateLabel}</p>
-      <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-        {now ? greeting(now) : "Hola"}
+    <header data-tour="page-header" className="flex items-center gap-3 text-sm text-muted-foreground">
+      <p className="min-w-0 flex-1 truncate">
+        {greeting(now)}
         {name ? `, ${name}` : ""}
-      </h1>
-      <p className="max-w-2xl text-lg text-muted-foreground">
-        {pendingCount === 0
-          ? "Todo al día. No hay nada urgente para hoy."
-          : pendingCount === 1
-            ? "Hay 1 cosa para atender hoy. Está acá abajo."
-            : `Hay ${pendingCount} cosas para atender hoy. Están acá abajo.`}
+        <span className="px-2 text-border" aria-hidden>·</span>
+        {WEEKDAYS[now.getDay()]} {now.getDate()} de {MONTHS[now.getMonth()]}
+        <span className="px-2 text-border" aria-hidden>·</span>
+        {pending}
       </p>
+      <button
+        type="button"
+        onClick={close}
+        aria-label="Cerrar saludo"
+        className="grid size-7 shrink-0 place-items-center rounded-md transition-colors duration-[120ms] hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
     </header>
   )
 }

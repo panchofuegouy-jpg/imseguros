@@ -28,7 +28,7 @@ export function HelpPanel() {
         variant="outline"
         data-tour="help"
         onClick={() => setOpen(true)}
-        className="rounded-full"
+        className="h-10 rounded-xl border-border/80 bg-background/60 text-sm transition-[height,border-color,background-color] duration-[420ms] ease-[cubic-bezier(.2,.8,.2,1)] hover:border-primary/40 group-data-[compact=true]/top:h-7 group-data-[compact=true]/top:rounded-lg dark:border-white/10 dark:bg-white/[0.04]"
       >
         <HelpCircle aria-hidden />
         <span className="hidden sm:inline">Ayuda</span>

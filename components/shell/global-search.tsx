@@ -103,11 +103,11 @@ export function GlobalSearch() {
         type="button"
         data-tour="search"
         onClick={() => setOpen(true)}
-        className="group flex h-11 w-full max-w-md items-center gap-3 rounded-full border border-input bg-card px-4 text-left text-base text-muted-foreground shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+        className="group relative flex h-10 w-full max-w-md items-center gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 text-left text-sm text-muted-foreground outline-none transition-[height,border-color,box-shadow,background-color] duration-[420ms] ease-[cubic-bezier(.2,.8,.2,1)] hover:border-primary/40 hover:bg-background/80 hover:shadow-[0_0_0_4px_rgb(47_143_135/.08),0_0_24px_-6px_rgb(127_195_189/.45)] focus-visible:ring-[3px] focus-visible:ring-ring/50 group-data-[compact=true]/top:h-7 group-data-[compact=true]/top:rounded-lg dark:border-white/10 dark:bg-white/[0.04]"
       >
-        <Search className="size-5 shrink-0 transition-colors group-hover:text-primary" aria-hidden />
+        <Search className="size-4 shrink-0 transition-colors group-hover:text-primary" aria-hidden />
         <span className="flex-1 truncate">Buscar cliente o póliza…</span>
-        <kbd className="hidden rounded-md border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground md:inline">
+        <kbd className="hidden rounded-md border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-opacity group-data-[compact=true]/top:opacity-0 md:inline dark:border-white/10 dark:bg-white/5">
           Ctrl K
         </kbd>
       </button>

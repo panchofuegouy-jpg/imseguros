@@ -28,11 +28,20 @@ export function IsgleasSymbol({ tone = "oscuro", className }: { tone?: Tone; cla
 }
 
 /** Logo horizontal: símbolo + "Isgleas" en Geist 700 + "SEGUROS" en Geist Mono. */
-export function IsgleasLogo({ tone = "oscuro", className }: { tone?: Tone; className?: string }) {
+export function IsgleasLogo({
+  tone = "oscuro",
+  className,
+  hideSymbol = false,
+}: {
+  tone?: Tone
+  className?: string
+  /** Solo el texto: el símbolo lo pone otro componente en el mismo lugar. */
+  hideSymbol?: boolean
+}) {
   const c = TONES[tone]
   return (
     <svg viewBox="0 0 320 100" role="img" aria-label="Isgleas Seguros" className={cn("h-auto", className)}>
-      <svg x="0" y="10" width="80" height="80" viewBox="4 4 16 16">
+      <svg x="0" y="10" width="80" height="80" viewBox="4 4 16 16" opacity={hideSymbol ? 0 : 1}>
         <path d="M4 20V12a8 8 0 0 1 16 0v8h-2.5v-8a5.5 5.5 0 0 0-11 0v8z" fill={c.arco} />
         <rect x="10.75" y="8" width="2.5" height="2.5" fill="#F4B63F" />
         <rect x="10.75" y="11.25" width="2.5" height="8.75" fill={c.fuste} />

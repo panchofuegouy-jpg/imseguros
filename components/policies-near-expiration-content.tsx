@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags"
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,7 +100,7 @@ export function PoliciesNearExpirationContent() {
   const [topbarActionsContainer, setTopbarActionsContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    setTopbarActionsContainer(document.getElementById("admin-topbar-actions"));
+    setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"));
   }, []);
 
   // Cargar compañías
@@ -535,7 +536,7 @@ export function PoliciesNearExpirationContent() {
                         </div>
                         <div>
                           <p className="text-muted-foreground font-semibold mb-1">Tipo</p>
-                          <p className="truncate">{policy.tipo}</p>
+                          <TypeTag tipo={policy.tipo} />
                         </div>
                       </div>
 

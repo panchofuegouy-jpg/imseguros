@@ -2,30 +2,34 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 interface PageHeaderProps {
-  /** Eyebrow sobre el título, en Geist Mono (ej. "Operaciones"). */
+  /** @deprecated No se muestra. */
   eyebrow?: string
   title: ReactNode
+  /** @deprecated No se muestra. */
   description?: ReactNode
   /** Botones a la derecha. La acción principal va última. */
   actions?: ReactNode
   className?: string
 }
 
-/** Encabezado de cada pantalla: un título grande, una frase y la acción principal. */
-export function PageHeader({ eyebrow, title, description, actions, className }: PageHeaderProps) {
+/** id del lugar donde las pantallas montan sus propios botones (con un portal), al lado del título. */
+export const PAGE_HEADER_ACTIONS_ID = "page-header-actions"
+
+/**
+ * Encabezado de cada pantalla: solo el título y las acciones, en una línea.
+ * `eyebrow` y `description` se aceptan por compatibilidad pero no se muestran:
+ * la barra lateral ya dice dónde estás y el contenido se explica solo.
+ */
+export function PageHeader({ title, actions, className }: PageHeaderProps) {
   return (
     <header
       data-tour="page-header"
-      className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}
+      className={cn("flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-3", className)}
     >
-      <div className="min-w-0 space-y-2">
-        {eyebrow && (
-          <p className="eyebrow">{eyebrow}</p>
-        )}
-        <h1 className="font-display text-3xl text-foreground sm:text-4xl">{title}</h1>
-        {description && <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{description}</p>}
+      <h1 className="min-w-0 truncate font-display text-2xl tracking-[-0.035em] text-foreground">{title}</h1>
+      <div id={PAGE_HEADER_ACTIONS_ID} className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
+        {actions}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
     </header>
   )
 }

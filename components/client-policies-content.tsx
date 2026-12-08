@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags"
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -115,11 +116,11 @@ export function ClientPoliciesContent({ initialPolicies }: ClientPoliciesContent
                       <div className="grid grid-cols-2 gap-2 text-sm">
                         <div>
                           <p className="text-xs text-muted-foreground font-semibold">Aseguradora</p>
-                          <p className="truncate">{policy.companies?.name || "N/A"}</p>
+                          <CompanyTag name={policy.companies?.name} />
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground font-semibold">Tipo</p>
-                          <p className="truncate">{policy.tipo}</p>
+                          <TypeTag tipo={policy.tipo} />
                         </div>
                       </div>
 
@@ -204,8 +205,8 @@ export function ClientPoliciesContent({ initialPolicies }: ClientPoliciesContent
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="truncate">{policy.companies?.name || "N/A"}</TableCell>
-                          <TableCell className="truncate">{policy.tipo}</TableCell>
+                          <TableCell><CompanyTag name={policy.companies?.name} /></TableCell>
+                          <TableCell><TypeTag tipo={policy.tipo} /></TableCell>
                           <TableCell className="truncate">
                             {policy.prima_monto != null ? (
                               <span className="font-medium">

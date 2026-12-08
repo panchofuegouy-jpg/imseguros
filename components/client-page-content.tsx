@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
-import { Plus, Search, User, Trash2, RefreshCw, Smartphone, Mail, Copy, Check, IdCard, X } from "lucide-react"
+import { Plus, Search, User, Trash2, RefreshCw, Mail, MailX, MessageCircle, ArrowRight, Copy, Check, IdCard, X } from "lucide-react"
 import { CreateClientDialog } from "@/components/create-client-dialog"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -65,7 +65,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
     }, [initialClients])
 
     useEffect(() => {
-        setTopbarActionsContainer(document.getElementById("admin-topbar-actions"))
+        setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"))
     }, [])
 
     // Función de búsqueda mejorada
@@ -294,33 +294,44 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
             topbarActionsContainer,
             )}
 
-            <div className="rounded-md border">
-                <Table className="[&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-dotted [&_th:not(:last-child)]:border-border/80 [&_td:not(:last-child)]:border-r [&_td:not(:last-child)]:border-dotted [&_td:not(:last-child)]:border-border/60">
+            <div className="relative overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
+                <span aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+                <Table className="[&_td]:py-3 [&_th]:h-11">
                     <TableHeader>
-                        <TableRow>
-                            <TableHead>N° Cliente</TableHead>
-                            <TableHead>Nombre</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Documento</TableHead>
-                            <TableHead>Teléfono</TableHead>
-                            <TableHead className="text-right">Acciones</TableHead>
+                        <TableRow className="border-b bg-muted/40 hover:bg-muted/40">
+                            <TableHead className="eyebrow w-32 pl-5 !text-muted-foreground">N° Cliente</TableHead>
+                            <TableHead className="eyebrow !text-muted-foreground">Nombre</TableHead>
+                            <TableHead className="eyebrow w-24 text-center !text-muted-foreground">Email</TableHead>
+                            <TableHead className="eyebrow w-28 text-center !text-muted-foreground">Documento</TableHead>
+                            <TableHead className="eyebrow w-28 text-center !text-muted-foreground">WhatsApp</TableHead>
+                            <TableHead className="eyebrow w-44 pr-5 text-center !text-muted-foreground">Acciones</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {paginatedClients.map((client) => (
-                            <TableRow key={client.id}>
-                                <TableCell className="font-semibold text-primary">
-                                    #{client.numero_cliente || 'N/A'}
-                                </TableCell>
-                                <TableCell className="font-medium">
-                                    <Link
-                                        href={`/admin/clientes/${client.id}`}
-                                        className="inline-block font-semibold text-foreground transition-colors hover:text-primary hover:underline"
-                                    >
-                                        {client.nombre}
-                                    </Link>
+                            <TableRow
+                                key={client.id}
+                                className="group/row relative border-border/60 transition-colors duration-200 hover:bg-gradient-to-r hover:from-accent/60 hover:via-accent/20 hover:to-transparent"
+                            >
+                                <TableCell className="relative pl-5">
+                                    <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] scale-y-0 rounded-full bg-primary shadow-[0_0_10px_rgb(47_143_135/.6)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/row:scale-y-100" />
+                                    <span className="font-mono text-[15px] font-semibold tabular-nums text-primary">
+                                        #{client.numero_cliente || "—"}
+                                    </span>
                                 </TableCell>
                                 <TableCell>
+                                    <Link href={`/admin/clientes/${client.id}`} className="group/name block min-w-0 outline-none">
+                                        <span className="block truncate text-[15px] font-semibold text-foreground transition-colors group-hover/name:text-primary group-focus-visible/name:underline">
+                                            {client.nombre}
+                                        </span>
+                                        {typeof client.policies?.[0]?.count === "number" && (
+                                            <span className="block text-xs text-muted-foreground">
+                                                {client.policies[0].count} {client.policies[0].count === 1 ? "póliza" : "pólizas"}
+                                            </span>
+                                        )}
+                                    </Link>
+                                </TableCell>
+                                <TableCell className="text-center">
                                     {client.email ? (
                                         <HoverCard openDelay={150} closeDelay={100}>
                                             <HoverCardTrigger asChild>
@@ -329,7 +340,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                                     variant="outline"
                                                     size="icon"
                                                     aria-label={`Ver email de ${client.nombre}`}
-                                                    className="size-10 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                                                    className="size-9 rounded-xl border-border/70 bg-background/60 text-muted-foreground shadow-none transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:text-primary hover:shadow-[0_6px_16px_-8px_rgb(31_82_87/.5)]"
                                                 >
                                                     <Mail className="h-4 w-4" />
                                                 </Button>
@@ -362,18 +373,15 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                         </HoverCard>
                                     ) : (
                                         <span
-                                            className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-muted/30 text-muted-foreground"
+                                            className="inline-flex size-9 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground/50"
                                             aria-label="Cliente sin email"
                                             title="Sin email"
                                         >
-                                            <Mail className="h-4 w-4 opacity-60" />
-                                            <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
-                                                <X className="h-2.5 w-2.5 stroke-[3]" />
-                                            </span>
+                                            <MailX className="h-4 w-4" />
                                         </span>
                                     )}
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="text-center">
                                     <HoverCard openDelay={150} closeDelay={100}>
                                         <HoverCardTrigger asChild>
                                             <Button
@@ -381,7 +389,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                                 variant="outline"
                                                 size="icon"
                                                 aria-label={`Ver documento de ${client.nombre}`}
-                                                className="size-10 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                                                className="size-9 rounded-xl border-border/70 bg-background/60 text-muted-foreground shadow-none transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:text-primary hover:shadow-[0_6px_16px_-8px_rgb(31_82_87/.5)]"
                                             >
                                                 <IdCard className="h-4 w-4" />
                                             </Button>
@@ -413,7 +421,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                         </HoverCardContent>
                                     </HoverCard>
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="text-center">
                                     {client.telefono ? (
                                         (() => {
                                             const digits = client.telefono.replace(/\D/g, "");
@@ -425,21 +433,29 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                                     rel="noopener noreferrer"
                                                     title="Abrir WhatsApp"
                                                     aria-label={`Abrir WhatsApp de ${client.nombre}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 hover:text-primary"
+                                                    className="inline-flex size-9 items-center justify-center rounded-xl border border-border/70 bg-background/60 text-[#1f6b3d] transition-all duration-200 hover:-translate-y-px hover:border-[#1f6b3d]/40 hover:bg-success-soft hover:shadow-[0_6px_16px_-8px_rgb(31_107_61/.5)] dark:text-[#8fd3a6]"
                                                 >
-                                                    <Smartphone className="h-5 w-5" />
+                                                    <MessageCircle className="h-4 w-4" />
                                                 </a>
                                             ) : null;
                                         })()
-                                    ) : "N/A"}
+                                    ) : (
+                                        <span className="inline-flex size-9 items-center justify-center rounded-xl border border-dashed border-border font-mono text-[10px] text-muted-foreground/60" title="Sin teléfono">—</span>
+                                    )}
                                 </TableCell>
-                                <TableCell className="text-right">
-                                    <div className="flex justify-end items-center gap-2">
-                                        <Link href={`/admin/clientes/${client.id}`}>
-                                            <Button variant="outline" size="sm">
+                                <TableCell className="pr-5 text-center">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-9 rounded-xl border-border/70 bg-background/60 px-3.5 transition-all duration-200 hover:border-primary/40 hover:bg-primary hover:text-primary-foreground hover:shadow-[0_8px_20px_-8px_rgb(31_82_87/.7)]"
+                                        >
+                                            <Link href={`/admin/clientes/${client.id}`}>
                                                 Ver ficha
-                                            </Button>
-                                        </Link>
+                                                <ArrowRight className="size-3.5 transition-transform group-hover/row:translate-x-0.5" aria-hidden />
+                                            </Link>
+                                        </Button>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
                                                 <Button
@@ -447,7 +463,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                                     size="icon"
                                                     aria-label={`Eliminar a ${client.nombre}`}
                                                     title="Eliminar cliente"
-                                                    className="text-muted-foreground hover:bg-danger-soft hover:text-destructive"
+                                                    className="size-9 rounded-xl text-muted-foreground/60 opacity-60 transition-all duration-200 group-hover/row:opacity-100 hover:bg-danger-soft hover:text-destructive focus-visible:opacity-100"
                                                 >
                                                     <Trash2 />
                                                 </Button>

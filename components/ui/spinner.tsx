@@ -1,3 +1,4 @@
+import { IsgleasLoadingScreen } from "@/components/brand/isgleas-loader"
 import { Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -34,16 +35,5 @@ export function LoadingScreen({
   label?: string
   className?: string
 }) {
-  return (
-    <div
-      className={cn(
-        "flex min-h-[60vh] flex-col items-center justify-center gap-3",
-        "animate-in fade-in-0 duration-300 ease-soft delay-150 fill-mode-both",
-        className
-      )}
-    >
-      <Spinner size="lg" />
-      {label && <p className="text-sm text-muted-foreground">{label}</p>}
-    </div>
-  )
+  return <IsgleasLoadingScreen label={label ?? "Cargando"} className={className} />
 }

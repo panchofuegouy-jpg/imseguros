@@ -1,29 +1,32 @@
 import Link from "next/link"
+import type { LucideIcon } from "lucide-react"
 import {
+  AlertCircle,
   ArrowRight,
   Cake,
   CalendarClock,
   CheckCircle2,
-  FileText,
+  Clock,
   HandCoins,
   MessageCircle,
   Phone,
   ShieldAlert,
+  ShieldCheck,
   Users,
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { fetchAllSupabaseRows } from "@/lib/supabase/fetch-all"
 import { AdminLayout } from "@/components/admin-layout"
-import { StatCard } from "@/components/brand/stat-card"
-import { SectionCard } from "@/components/brand/section-card"
-import { ExpiryBadge, RenewalStatusBadge } from "@/components/brand/status-badge"
+import { RenewalStatusBadge } from "@/components/brand/status-badge"
 import { Button } from "@/components/ui/button"
 import { CompanyShareChart } from "@/components/charts/policies-by-company-chart"
 import { ClientsByMonthChart } from "@/components/charts/clients-by-month-chart"
+import { PortfolioPanel, PortfolioStat } from "@/components/dashboard/portfolio-panel"
 import { GreetingHeader } from "@/components/dashboard/greeting-header"
 import { daysUntil, formatDateLong, formatNumber, relativeDays } from "@/lib/format"
 import { generateWhatsAppBirthdayLink, generateWhatsAppRenewalLink } from "@/lib/whatsapp-share"
 import { formatDebt } from "@/lib/collections"
+import { cn } from "@/lib/utils"
 
 // Siempre con datos del momento: esta pantalla es la lista de tareas del día.
 export const dynamic = "force-dynamic"
@@ -159,39 +162,82 @@ async function getData() {
   }
 }
 
-function TaskRow({
-  href,
-  title,
-  subtitle,
-  badge,
-  actions,
-}: {
-  href: string
-  title: string
-  subtitle: string
-  badge?: React.ReactNode
-  actions?: React.ReactNode
-}) {
+/** Plazo de una póliza en palabras, con ícono: el estado nunca va solo con color. */
+function Deadline({ days }: { days: number | null }) {
+  if (days === null) return null
+  const overdue = days < 0
+  const label = overdue
+    ? `Vencida hace ${Math.abs(days)} ${Math.abs(days) === 1 ? "día" : "días"}`
+    : days === 0
+      ? "Vence hoy"
+      : `Vence en ${days} ${days === 1 ? "día" : "días"}`
+  const Icon = overdue ? AlertCircle : Clock
   return (
-    <li className="flex flex-col gap-3 py-4 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between">
-      <Link href={href} className="group min-w-0 flex-1 space-y-1 outline-none">
-        <p className="truncate text-lg font-semibold text-foreground group-hover:text-primary group-focus-visible:underline">
-          {title}
-        </p>
-        <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
-      </Link>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        {badge}
-        {actions}
-      </div>
-    </li>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
+        overdue
+          ? "bg-danger-soft text-danger-strong"
+          : days <= 3
+            ? "bg-warning-soft text-warning-strong"
+            : "bg-muted text-muted-foreground",
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      {label}
+    </span>
   )
 }
 
-function AllClear({ children }: { children: React.ReactNode }) {
+function WhatsAppButton({ href, label }: { href: string; label: string }) {
   return (
-    <p className="flex items-center gap-3 py-3 text-base text-muted-foreground">
-      <CheckCircle2 className="size-6 shrink-0 text-success-strong" aria-hidden />
+    <Button asChild size="icon" variant="ghost" className="size-9 shrink-0 text-muted-foreground hover:text-primary">
+      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+        <MessageCircle aria-hidden />
+      </a>
+    </Button>
+  )
+}
+
+/** Encabezado de un bloque: eyebrow en mono y un enlace discreto. */
+function BlockHead({ id, title, icon: Icon, count, href, linkLabel }: {
+  id: string
+  title: string
+  icon: LucideIcon
+  count?: number
+  href: string
+  linkLabel: string
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-primary/15 bg-accent text-primary">
+          <Icon className="size-[18px]" aria-hidden />
+        </span>
+        <h2 id={id} className="truncate text-base font-semibold tracking-[-0.01em]">
+          {title}
+        </h2>
+        {count !== undefined && count > 0 && (
+          <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary-foreground">
+            {count}
+          </span>
+        )}
+      </div>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:underline outline-none"
+      >
+        {linkLabel}
+        <ArrowRight className="size-3.5" aria-hidden />
+      </Link>
+    </div>
+  )
+}
+
+function Quiet({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-2 px-5 py-5 text-sm text-muted-foreground sm:px-6">
+      <CheckCircle2 className="size-4 shrink-0 text-success-strong" aria-hidden />
       {children}
     </p>
   )
@@ -200,29 +246,128 @@ function AllClear({ children }: { children: React.ReactNode }) {
 export default async function AdminDashboard() {
   const data = await getData()
   const birthdaysToday = data.birthdays.filter((item) => item.days === 0)
-  const pendingToday =
-    data.expiringSoon.length + birthdaysToday.length + (data.dueDebtors ? data.dueDebtors.length : 0)
+  const debtors = data.dueDebtors ?? []
+  const pendingToday = data.expiringSoon.length + birthdaysToday.length + debtors.length
 
   return (
     <AdminLayout>
-      <div className="space-y-8">
+      <div className="space-y-10">
         <GreetingHeader pendingCount={pendingToday} />
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <SectionCard
-            title="Vencen esta semana"
-            description="Pólizas que hay que renovar ya. Avisale al cliente y anotá en qué quedó."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/admin/polizas/por-vencer">
-                  Ver todas
-                  <ArrowRight aria-hidden />
-                </Link>
-              </Button>
-            }
-          >
+        <PortfolioPanel>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <PortfolioStat label="Clientes" value={formatNumber(data.totalClients)} href="/admin/clientes" icon={Users} highlight />
+            <PortfolioStat label="Pólizas vigentes" value={formatNumber(data.activePolicies)} href="/admin/polizas" icon={ShieldCheck} />
+            <PortfolioStat
+              label="Vencen en 30 días"
+              value={formatNumber(data.expiring30)}
+              href="/admin/polizas/por-vencer"
+              icon={CalendarClock}
+              alert={data.expiring30 > 0}
+            />
+            {data.openClaims !== null ? (
+              <PortfolioStat
+                label="Siniestros abiertos"
+                value={formatNumber(data.openClaims)}
+                href="/admin/siniestros"
+                icon={ShieldAlert}
+                alert={data.openClaims > 0}
+              />
+            ) : (
+              <PortfolioStat label="Cobranza" value="—" href="/admin/cobranza" icon={HandCoins} />
+            )}
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <CompanyShareChart data={data.companyShare} />
+            <ClientsByMonthChart clients={data.recentClients} />
+          </div>
+        </PortfolioPanel>
+
+        {/* Hoy, en tres cifras. El único LED de la pantalla marca lo más urgente. */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            {
+              label: "Vencen esta semana",
+              hint: "Pólizas sin gestionar",
+              value: data.expiringSoon.length,
+              icon: CalendarClock,
+              href: "#vencen",
+              led: data.expiringSoon.length > 0,
+            },
+            { label: "Cumpleaños hoy", hint: "Para saludar", value: birthdaysToday.length, icon: Cake, href: "#cumples" },
+            ...(data.dueDebtors
+              ? [{ label: "Cobros para hoy", hint: "Llamados pendientes", value: debtors.length, icon: HandCoins, href: "#cobros" }]
+              : []),
+          ].map(({ icon: Icon, ...item }) => (
+            <a
+              key={item.label}
+              href={item.href}
+              className={cn(
+                "group relative isolate flex items-center gap-4 overflow-hidden rounded-2xl border bg-card p-4 outline-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-5",
+                "shadow-[0_1px_2px_rgb(20_34_36/0.04),0_12px_32px_-16px_rgb(20_34_36/0.18)] hover:shadow-[0_1px_2px_rgb(20_34_36/0.04),0_18px_40px_-16px_rgb(31_82_87/0.3)]",
+                item.led ? "border-led/40" : "hover:border-primary/25",
+              )}
+            >
+              {/* Degradé y halo de luz */}
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute -right-10 -top-16 -z-10 size-40 rounded-full blur-3xl transition-opacity duration-300",
+                  item.led ? "bg-led/30 opacity-100" : "bg-[#7fc3bd]/25 opacity-70 group-hover:opacity-100",
+                )}
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-20 bg-gradient-to-br from-transparent via-transparent to-accent/60"
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent to-transparent",
+                  item.led ? "via-led" : "via-[#2f8f87]/50",
+                )}
+              />
+              <span
+                className={cn(
+                  "relative grid size-12 shrink-0 place-items-center rounded-2xl text-white",
+                  item.led
+                    ? "bg-gradient-to-br from-[#ffc94d] to-[#e09a1c] text-[#2a1d02] shadow-[0_8px_20px_-6px_rgb(244_182_63/0.7)]"
+                    : "bg-gradient-to-br from-[#2f8f87] to-[#173f43] shadow-[0_8px_20px_-8px_rgb(31_82_87/0.7)]",
+                )}
+              >
+                <Icon className="size-[22px]" aria-hidden />
+                {item.led && (
+                  <span className="absolute -right-0.5 -top-0.5 flex size-3">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-led opacity-70 motion-reduce:hidden" />
+                    <span className="relative inline-flex size-3 rounded-full border-2 border-card bg-led" />
+                  </span>
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-3xl leading-none tabular-nums sm:text-4xl">{item.value}</p>
+                <p className="mt-1.5 truncate text-sm font-medium text-foreground">{item.label}</p>
+                <p className="truncate text-xs text-muted-foreground">{item.hint}</p>
+              </div>
+              <ArrowRight
+                className="size-4 shrink-0 text-muted-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+                aria-hidden
+              />
+            </a>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:gap-6">
+          <section aria-labelledby="vencen" className="overflow-hidden rounded-3xl border bg-card shadow-[0_1px_2px_rgb(20_34_36/0.04),0_12px_32px_-12px_rgb(20_34_36/0.12)]">
+            <BlockHead
+              id="vencen"
+              title="Vencen esta semana"
+              icon={CalendarClock}
+              count={data.expiringSoon.length}
+              href="/admin/polizas/por-vencer"
+              linkLabel="Ver todas"
+            />
             {data.expiringSoon.length === 0 ? (
-              <AllClear>No hay pólizas sin gestionar que venzan esta semana.</AllClear>
+              <Quiet>No hay pólizas sin gestionar que venzan esta semana.</Quiet>
             ) : (
               <ul className="divide-y">
                 {data.expiringSoon.map((policy) => {
@@ -236,193 +381,100 @@ export default async function AdminDashboard() {
                     daysLeft: days ?? 0,
                     expirationLabel: formatDateLong(policy.vigencia_fin),
                   })
+                  const name = policy.clients?.nombre ?? "Cliente sin nombre"
                   return (
-                    <TaskRow
-                      key={policy.id}
-                      href={`/admin/clientes/${policy.client_id}`}
-                      title={policy.clients?.nombre ?? "Cliente sin nombre"}
-                      subtitle={[
-                        `Póliza ${policy.numero_poliza}`,
-                        policy.tipo,
-                        policy.companies?.name,
-                        `vence ${formatDateLong(policy.vigencia_fin)}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      badge={
-                        <>
-                          <ExpiryBadge days={days} />
-                          {policy.status && policy.status !== "Pendiente" && (
-                            <RenewalStatusBadge status={policy.status} />
-                          )}
-                        </>
-                      }
-                      actions={
-                        whatsapp && (
-                          <Button asChild size="sm" variant="outline">
-                            <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-                              <MessageCircle aria-hidden className="text-success-strong" />
-                              WhatsApp
-                            </a>
-                          </Button>
-                        )
-                      }
-                    />
+                    <li key={policy.id} className="flex items-center gap-4 px-5 py-4 transition-colors duration-[120ms] hover:bg-muted/40 sm:px-6">
+                      <Link
+                        href={`/admin/clientes/${policy.client_id}`}
+                        className="group min-w-0 flex-1 outline-none"
+                      >
+                        <p className="truncate text-[15px] font-semibold text-foreground group-hover:text-primary group-focus-visible:underline">
+                          {name}
+                        </p>
+                        <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                          <span className="font-medium text-foreground/80">{policy.tipo ?? "Póliza"}</span>
+                          {policy.companies?.name && ` · ${policy.companies.name}`}
+                        </p>
+                      </Link>
+                      {policy.status && policy.status !== "Pendiente" && (
+                        <RenewalStatusBadge status={policy.status} className="hidden md:inline-flex" />
+                      )}
+                      <Deadline days={days} />
+                      {whatsapp ? (
+                        <WhatsAppButton href={whatsapp} label={`Escribirle a ${name} por WhatsApp`} />
+                      ) : (
+                        <span className="size-9 shrink-0" aria-hidden />
+                      )}
+                    </li>
                   )
                 })}
               </ul>
             )}
-          </SectionCard>
+          </section>
 
           <div className="space-y-6">
-            <SectionCard
-              title="Cumpleaños"
-              description={birthdaysToday.length ? "Hoy es un buen día para saludar." : "Los de esta semana."}
-              action={
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/admin/cumpleanos">
-                    Ver todos
-                    <ArrowRight aria-hidden />
-                  </Link>
-                </Button>
-              }
-            >
+            <section aria-labelledby="cumples" className="overflow-hidden rounded-3xl border bg-card shadow-[0_1px_2px_rgb(20_34_36/0.04),0_12px_32px_-12px_rgb(20_34_36/0.12)]">
+              <BlockHead id="cumples" title="Cumpleaños" icon={Cake} href="/admin/cumpleanos" linkLabel="Ver todos" />
               {data.birthdays.length === 0 ? (
-                <AllClear>No hay cumpleaños esta semana.</AllClear>
+                <Quiet>Nadie cumple años esta semana.</Quiet>
               ) : (
                 <ul className="divide-y">
                   {data.birthdays.slice(0, 5).map(({ client, days }) => {
-                    const whatsapp = generateWhatsAppBirthdayLink(client.telefono, client.nombre)
+                    const whatsapp = days === 0 ? generateWhatsAppBirthdayLink(client.telefono, client.nombre) : null
                     return (
-                      <TaskRow
-                        key={client.id}
-                        href={`/admin/clientes/${client.id}`}
-                        title={client.nombre}
-                        subtitle={days === 0 ? "¡Cumple hoy!" : `Cumple ${relativeDays(days)}`}
-                        badge={
-                          days === 0 ? (
-                            <span className="grid size-9 place-items-center rounded-full bg-warning-soft text-warning-strong">
-                              <Cake className="size-5" aria-label="Cumple hoy" />
-                            </span>
-                          ) : undefined
-                        }
-                        actions={
-                          whatsapp &&
-                          days === 0 && (
-                            <Button asChild size="sm" variant="outline">
-                              <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-                                <MessageCircle aria-hidden className="text-success-strong" />
-                                Saludar
-                              </a>
-                            </Button>
-                          )
-                        }
-                      />
+                      <li key={client.id} className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-[120ms] hover:bg-muted/40 sm:px-6">
+                        <Link href={`/admin/clientes/${client.id}`} className="group min-w-0 flex-1 outline-none">
+                          <p className="truncate font-medium group-hover:text-primary group-focus-visible:underline">
+                            {client.nombre}
+                          </p>
+                        </Link>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 font-mono text-sm",
+                            days === 0 ? "font-medium text-primary" : "text-muted-foreground",
+                          )}
+                        >
+                          {days === 0 && <Cake className="size-3.5" aria-hidden />}
+                          {days === 0 ? "Hoy" : relativeDays(days)}
+                        </span>
+                        {whatsapp && <WhatsAppButton href={whatsapp} label={`Saludar a ${client.nombre}`} />}
+                      </li>
                     )
                   })}
                 </ul>
               )}
-            </SectionCard>
+            </section>
 
             {data.dueDebtors && (
-              <SectionCard
-                title="Cobros para hoy"
-                description="Personas que quedaste en volver a contactar."
-                action={
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href="/admin/cobranza">
-                      Cobranza
-                      <ArrowRight aria-hidden />
-                    </Link>
-                  </Button>
-                }
-              >
-                {data.dueDebtors.length === 0 ? (
-                  <AllClear>No hay llamados de cobranza pendientes.</AllClear>
+              <section aria-labelledby="cobros" className="overflow-hidden rounded-3xl border bg-card shadow-[0_1px_2px_rgb(20_34_36/0.04),0_12px_32px_-12px_rgb(20_34_36/0.12)]">
+                <BlockHead id="cobros" title="Cobros para hoy" icon={HandCoins} href="/admin/cobranza" linkLabel="Cobranza" />
+                {debtors.length === 0 ? (
+                  <Quiet>No hay llamados de cobranza pendientes.</Quiet>
                 ) : (
                   <ul className="divide-y">
-                    {data.dueDebtors.map((debtor) => (
-                      <TaskRow
-                        key={debtor.id}
-                        href={`/admin/cobranza/${debtor.id}`}
-                        title={debtor.display_name}
-                        subtitle={
-                          debtor.saldo_por_moneda
-                            ? formatDebt(debtor.saldo_por_moneda)
-                            : `Contactar desde el ${formatDateLong(debtor.next_action_at)}`
-                        }
-                        actions={
-                          <Button asChild size="sm" variant="outline">
-                            <Link href={`/admin/cobranza/${debtor.id}`}>
-                              <Phone aria-hidden />
-                              Gestionar
-                            </Link>
-                          </Button>
-                        }
-                      />
+                    {debtors.map((debtor) => (
+                      <li key={debtor.id}>
+                        <Link
+                          href={`/admin/cobranza/${debtor.id}`}
+                          className="group flex items-center gap-3 px-5 py-3.5 outline-none transition-colors duration-[120ms] hover:bg-muted/40 sm:px-6"
+                        >
+                          <span className="min-w-0 flex-1 truncate font-medium group-hover:text-primary group-focus-visible:underline">
+                            {debtor.display_name}
+                          </span>
+                          <span className="font-mono text-sm text-muted-foreground">
+                            {debtor.saldo_por_moneda ? formatDebt(debtor.saldo_por_moneda) : "Llamar"}
+                          </span>
+                          <Phone className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden />
+                        </Link>
+                      </li>
                     ))}
                   </ul>
                 )}
-              </SectionCard>
+              </section>
             )}
           </div>
         </div>
 
-        <section aria-labelledby="resumen" className="space-y-4">
-          <div className="flex items-center gap-3">
-            <h2 id="resumen" className="font-display text-2xl">
-              La cartera en números
-            </h2>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              label="Clientes"
-              value={formatNumber(data.totalClients)}
-              hint="Ver la lista de clientes"
-              icon={Users}
-              href="/admin/clientes"
-            />
-            <StatCard
-              label="Pólizas vigentes"
-              value={formatNumber(data.activePolicies)}
-              hint="Todas las pólizas"
-              icon={FileText}
-              href="/admin/polizas"
-              tone="success"
-            />
-            <StatCard
-              label="Vencen en 30 días"
-              value={formatNumber(data.expiring30)}
-              hint="Ver pólizas por vencer"
-              icon={CalendarClock}
-              href="/admin/polizas/por-vencer"
-              tone={data.expiring30 > 0 ? "warning" : "success"}
-            />
-            {data.openClaims !== null ? (
-              <StatCard
-                label="Siniestros abiertos"
-                value={formatNumber(data.openClaims)}
-                hint="Ver siniestros"
-                icon={ShieldAlert}
-                href="/admin/siniestros"
-                tone={data.openClaims > 0 ? "danger" : "success"}
-              />
-            ) : (
-              <StatCard
-                label="Cobranza"
-                value="—"
-                hint="Ir a cobranza"
-                icon={HandCoins}
-                href="/admin/cobranza"
-              />
-            )}
-          </div>
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <CompanyShareChart data={data.companyShare} />
-          <ClientsByMonthChart clients={data.recentClients} />
-        </div>
       </div>
     </AdminLayout>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags"
 import { useState, useEffect } from "react";
 import { fetchAllSupabaseRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/client";
@@ -926,11 +927,11 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                                 <div className="grid grid-cols-2 gap-2 text-xs">
                                   <div>
                                     <p className="text-muted-foreground font-semibold mb-1">Aseguradora</p>
-                                    <p className="truncate">{policy.companies?.name || "N/A"}</p>
+                                    <CompanyTag name={policy.companies?.name} />
                                   </div>
                                   <div>
                                     <p className="text-muted-foreground font-semibold mb-1">Tipo</p>
-                                    <p className="truncate">{policy.tipo}</p>
+                                    <TypeTag tipo={policy.tipo} />
                                   </div>
                                 </div>
 
@@ -1016,14 +1017,10 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                                       )}
                                     </TableCell>
                                     <TableCell className="border-l border-dashed border-border px-1 text-center">
-                                      <span className="inline-flex rounded-md border border-border/80 bg-muted/40 px-1 py-0.5 font-semibold text-xs whitespace-nowrap">
-                                        {policy.companies?.name || "N/A"}
-                                      </span>
+                                      <CompanyTag name={policy.companies?.name} />
                                     </TableCell>
                                     <TableCell className="border-l border-dashed border-border px-1 text-center">
-                                      <span className="inline-flex rounded-md border border-border/80 bg-muted/40 px-1 py-0.5 font-semibold text-xs whitespace-nowrap" title={policy.tipo}>
-                                        {policy.tipo}
-                                      </span>
+                                      <TypeTag tipo={policy.tipo} />
                                     </TableCell>
                                     <TableCell className="border-l border-dashed border-border px-1 text-center">
                                       {policy.prima_monto != null ? (
