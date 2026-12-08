@@ -491,121 +491,124 @@ export function PoliciesNearExpirationContent() {
           ) : (
             <>
               {/* Mobile View - Cards */}
-              <div className="space-y-2 md:hidden" data-tour="renewals-list">
+              <div className="space-y-3 md:hidden" data-tour="renewals-list">
                 {filteredPolicies.map((policy) => {
                   const daysUntilExpiration = getDaysUntilExpiration(policy.vigencia_fin);
                   const isUrgent = daysUntilExpiration <= 7;
-                  const isExpired = daysUntilExpiration <= 0;
+                  const tone = isUrgent ? 'danger' : daysUntilExpiration <= 15 ? 'warning' : 'calm';
                   const currentStatus = STATUS_OPTIONS.find((status) => status.value === policy.status);
+                  const waLink = policy.clients.telefono ? getWhatsAppLink(policy) : null;
 
                   return (
-                    <div key={policy.id} className={`rounded-lg border p-3 space-y-2 ${isExpired ? "bg-danger-soft/60 border-destructive/25" : isUrgent ? "bg-danger-soft/60 border-destructive/25" : ""}`}>
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <p className="text-xs text-muted-foreground font-semibold">Póliza</p>
-                          <p className="font-mono text-sm font-medium">{policy.numero_poliza}</p>
-                        </div>
-                        <div className={`inline-flex items-center justify-center rounded-md border px-2 py-1 text-xs font-semibold ${
-                          isUrgent
-                            ? 'border-destructive/30 bg-danger-soft text-danger-strong'
-                            : daysUntilExpiration <= 15
-                              ? 'border-warning-strong/25 bg-warning-soft text-warning-strong'
-                              : 'border-primary/40 bg-primary/10 text-primary'
-                        }`}>
-                          {daysUntilExpiration > 0
-                            ? `${daysUntilExpiration}d`
-                            : `Vencida`
-                          }
-                        </div>
-                      </div>
-
-                      <div className="pt-1 border-t">
-                        <p className="text-xs text-muted-foreground font-semibold mb-1">Cliente</p>
-                        <Link
-                          href={`/admin/clientes/${policy.client_id}`}
-                          className="font-semibold text-primary hover:underline text-sm truncate block"
-                        >
-                          {policy.clients.nombre}
-                        </Link>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <p className="text-muted-foreground font-semibold mb-1">Aseguradora</p>
-                          <p className="truncate">{policy.companies.name}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground font-semibold mb-1">Tipo</p>
-                          <TypeTag tipo={policy.tipo} />
-                        </div>
-                      </div>
-
-                      <div className="flex gap-1 pt-1 border-t flex-wrap">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleRenewal(policy)}
-                          className="flex-1"
-                        >
-                          <Edit className="h-3 w-3 mr-1" />
-                          Renovar
-                        </Button>
-
-                        {policy.clients.telefono && (() => {
-                          const waLink = getWhatsAppLink(policy);
-                          return waLink ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => window.open(waLink, '_blank')}
-                              className="size-10 p-0"
+                    <article key={policy.id} className="isg-rc" data-tone={tone}>
+                      <div className="isg-rc__body space-y-4 p-4">
+                        {/* 1 · Quién y cuánto falta */}
+                        <header className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`/admin/clientes/${policy.client_id}`}
+                              className="block truncate text-[15px] font-semibold leading-snug text-foreground underline-offset-2 hover:underline"
                             >
-                              <MessageCircle className="h-4 w-4" />
+                              {policy.clients.nombre}
+                            </Link>
+                            <p className="mt-1 font-mono text-xs text-muted-foreground">
+                              Póliza <span className="text-foreground/80">{policy.numero_poliza}</span>
+                            </p>
+                          </div>
+                          <div className="isg-rc__days shrink-0 text-right leading-none">
+                            {daysUntilExpiration > 0 ? (
+                              <>
+                                <span className="font-display text-[28px] font-semibold tabular-nums">{daysUntilExpiration}</span>
+                                <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.12em] opacity-80">
+                                  {daysUntilExpiration === 1 ? 'día' : 'días'}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
+                                {daysUntilExpiration === 0 ? 'Vence hoy' : 'Vencida'}
+                              </span>
+                            )}
+                          </div>
+                        </header>
+
+                        {/* 2 · Datos de la póliza */}
+                        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-[13px]">
+                          <div className="min-w-0">
+                            <dt className="text-[11px] text-muted-foreground">Aseguradora</dt>
+                            <dd className="truncate font-medium text-foreground">{policy.companies.name}</dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-[11px] text-muted-foreground">Vence</dt>
+                            <dd className="truncate font-medium text-foreground">{formatShortDate(policy.vigencia_fin)}</dd>
+                          </div>
+                          <div className="col-span-2 min-w-0">
+                            <dt className="sr-only">Tipo</dt>
+                            <dd className="min-w-0"><TypeTag tipo={policy.tipo} /></dd>
+                          </div>
+                        </dl>
+
+                        {/* 3 · Acciones */}
+                        <div className="space-y-2 border-t border-border/60 pt-3">
+                          <div className="flex gap-2">
+                            <Button onClick={() => handleRenewal(policy)} className="h-11 flex-1 gap-2 text-sm font-semibold">
+                              <Edit className="size-4" aria-hidden />
+                              Renovar
                             </Button>
-                          ) : null;
-                        })()}
+                            {waLink && (
+                              <Button
+                                variant="outline"
+                                onClick={() => window.open(waLink, '_blank')}
+                                aria-label={`WhatsApp a ${policy.clients.nombre}`}
+                                title="WhatsApp"
+                                className="size-11 bg-card/60 p-0"
+                              >
+                                <MessageCircle className="size-[18px]" aria-hidden />
+                              </Button>
+                            )}
+                            {policy.clients.telefono && (
+                              <Button
+                                variant="outline"
+                                onClick={() => window.open(`tel:${policy.clients.telefono}`, '_self')}
+                                aria-label={`Llamar a ${policy.clients.nombre}`}
+                                title="Llamar"
+                                className="size-11 bg-card/60 p-0"
+                              >
+                                <Phone className="size-[18px]" aria-hidden />
+                              </Button>
+                            )}
+                          </div>
 
-                        {policy.clients.telefono && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(`tel:${policy.clients.telefono}`, '_self')}
-                            className="size-10 p-0"
-                          >
-                            <Phone className="h-4 w-4" />
-                          </Button>
-                        )}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                className="flex h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <span className="text-xs text-muted-foreground">Estado</span>
+                                <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+                                  <span className={`size-2 shrink-0 rounded-full ${currentStatus?.color || "bg-muted-foreground"}`} />
+                                  <span className="truncate">{policy.status}</span>
+                                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                                </span>
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              {STATUS_OPTIONS.map((status) => (
+                                <DropdownMenuItem
+                                  key={status.value}
+                                  onClick={() => updatePolicyStatus(policy.id, status.value)}
+                                  className="cursor-pointer"
+                                  disabled={policy.status === status.value}
+                                >
+                                  <span className={`mr-2 h-2 w-2 rounded-full ${status.color}`} />
+                                  {status.label}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </div>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="w-full justify-between gap-1 px-2"
-                          >
-                            <span className="flex items-center gap-1.5">
-                              <span className={`h-2 w-2 rounded-full ${currentStatus?.color || "bg-muted-foreground"}`} />
-                              <span className="truncate text-xs">{policy.status}</span>
-                            </span>
-                            <ChevronDown className="h-3 w-3 shrink-0" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44">
-                          {STATUS_OPTIONS.map((status) => (
-                            <DropdownMenuItem
-                              key={status.value}
-                              onClick={() => updatePolicyStatus(policy.id, status.value)}
-                              className="cursor-pointer"
-                              disabled={policy.status === status.value}
-                            >
-                              <span className={`mr-2 h-2 w-2 rounded-full ${status.color}`} />
-                              {status.label}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
