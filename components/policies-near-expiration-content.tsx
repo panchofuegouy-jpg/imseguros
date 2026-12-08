@@ -14,7 +14,7 @@ import PolicyForm from "@/components/policy-form";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, RefreshCw, Edit, CheckCircle, AlertCircle, Clock, XCircle, Phone, MessageCircle, Upload, FileText, X, User, Wand2, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { Loader2, RefreshCw, Edit, CheckCircle, AlertCircle, Clock, XCircle, Phone, MessageCircle, Upload, FileText, X, User, Wand2, ChevronDown, Search, SlidersHorizontal, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { normalizeOcrDate } from "@/lib/ocr-date";
 import { generateWhatsAppRenewalLink } from "@/lib/whatsapp-share";
@@ -539,7 +539,10 @@ export function PoliciesNearExpirationContent() {
                           </div>
                           <div className="min-w-0">
                             <dt className="text-[11px] text-muted-foreground">Vence</dt>
-                            <dd className="truncate font-medium text-foreground">{formatShortDate(policy.vigencia_fin)}</dd>
+                            <dd className="isg-rc__due flex items-center gap-1.5 truncate text-sm font-semibold">
+                              <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+                              <span className="truncate">{formatShortDate(policy.vigencia_fin)}</span>
+                            </dd>
                           </div>
                           <div className="col-span-2 min-w-0">
                             <dt className="sr-only">Tipo</dt>

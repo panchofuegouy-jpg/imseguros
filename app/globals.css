@@ -708,3 +708,6 @@
   text-shadow: 0 0 18px color-mix(in oklab, var(--tone) 45%, transparent);
 }
 .isg-rc[data-tone="warning"] .isg-rc__days { color: var(--warning-strong); }
+/* Fecha de vencimiento: segundo dato en importancia, en el tono de la tarjeta */
+.isg-rc__due { color: color-mix(in oklab, var(--tone) 80%, var(--foreground)); }
+.isg-rc[data-tone="warning"] .isg-rc__due { color: var(--warning-strong); }
