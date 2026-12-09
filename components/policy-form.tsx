@@ -3,19 +3,21 @@
 import React from "react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Upload, FileText, X, User } from 'lucide-react'
 import { createClient } from "@/lib/supabase/client"
+import { CompanyLogo } from "@/components/brand/insurance-tags"
 
 interface PolicyFormProps {
   clients: Array<{ id: string; nombre: string }>
   companies: Array<{ id: string; name: string }>
   onSubmit: (policyData: any) => void
   initialData?: any
+  /** Cierra el diálogo o drawer que contiene el formulario. */
+  onCancel?: () => void
 }
 
 interface FileAttachment {
@@ -26,7 +28,60 @@ interface FileAttachment {
   size?: number
 }
 
-export default function PolicyForm({ clients, companies, onSubmit, initialData }: PolicyFormProps) {
+const POLICY_TYPES = [
+  { value: "Auto", label: "Auto" },
+  { value: "Motos", label: "Motos" },
+  { value: "Camiones", label: "Camiones" },
+  { value: "Taxi", label: "Taxi" },
+  { value: "Vida", label: "Vida" },
+  { value: "Hogar", label: "Hogar" },
+  { value: "Alquiler", label: "Garantía de alquiler" },
+  { value: "Salud", label: "Salud" },
+  { value: "Empresarial", label: "Empresarial" },
+  { value: "Agricola", label: "Agrícola" },
+  { value: "Lancha", label: "Lancha" },
+  { value: "Otro", label: "Otro" },
+]
+
+const PARENTESCOS = ["Titular", "Cónyuge", "Hijo/a", "Padre", "Madre", "Hermano/a", "Familiar", "Tercero", "Otro"]
+
+/** Nombre legible de un adjunto guardado: el archivo de la URL, sin el prefijo de id. */
+function nameFromUrl(url: string, index: number) {
+  try {
+    const raw = decodeURIComponent(url.split("?")[0].split("/").pop() || "")
+    return raw || `Documento ${index + 1}`
+  } catch {
+    return `Documento ${index + 1}`
+  }
+}
+
+/** Bloque del formulario: título con acento y contenido. */
+function Section({ title, icon, children, className }: { title: string; icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`isg-form__section ${className ?? ""}`}>
+      <h3 className="isg-form__title">
+        <span className="isg-form__titlebar" aria-hidden />
+        {icon}
+        {title}
+      </h3>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
+
+function Field({ label, htmlFor, required, children, className }: { label: string; htmlFor?: string; required?: boolean; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 space-y-1.5 ${className ?? ""}`}>
+      <Label htmlFor={htmlFor} className="isg-form__label">
+        {label}
+        {required && <span className="text-destructive" aria-hidden> *</span>}
+      </Label>
+      {children}
+    </div>
+  )
+}
+
+export default function PolicyForm({ clients, companies, onSubmit, initialData, onCancel }: PolicyFormProps) {
   const [formData, setFormData] = useState({
     client_id: initialData?.client_id || "",
     company_id: initialData?.company_id || "",
@@ -50,7 +105,7 @@ export default function PolicyForm({ clients, companies, onSubmit, initialData }
       return initialData.archivo_urls.map((url: string, index: number) => ({
         id: `existing-${index}`,
         url,
-        name: `Archivo ${index + 1}`,
+        name: nameFromUrl(url, index),
       }))
     }
     // Handle legacy single archivo_url
@@ -58,7 +113,7 @@ export default function PolicyForm({ clients, companies, onSubmit, initialData }
       return [{
         id: 'existing-0',
         url: initialData.archivo_url,
-        name: 'Archivo existente',
+        name: nameFromUrl(initialData.archivo_url, 0),
       }]
     }
     return []
@@ -86,8 +141,15 @@ export default function PolicyForm({ clients, companies, onSubmit, initialData }
     }
   }, [useClientAsInsured, selectedClient])
 
+  const [dragging, setDragging] = useState(false)
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(event.target.files || [])
+    addFiles(Array.from(event.target.files || []))
+    // Reset input
+    event.target.value = ''
+  }
+
+  const addFiles = (selectedFiles: File[]) => {
 
     selectedFiles.forEach(file => {
       // Validate file type (PDF, DOC, DOCX)
@@ -110,9 +172,6 @@ export default function PolicyForm({ clients, companies, onSubmit, initialData }
         alert(`El archivo ${file.name} no es válido. Por favor selecciona archivos PDF, DOC o DOCX`)
       }
     })
-
-    // Reset input
-    event.target.value = ''
   }
 
   const uploadFile = async (file: File, policyId: string, clientId: string): Promise<string | null> => {
@@ -205,421 +264,290 @@ export default function PolicyForm({ clients, companies, onSubmit, initialData }
     return (bytes / 1024 / 1024).toFixed(2) + ' MB'
   }
 
+  // Un tipo guardado que no está en la lista (p. ej. "Motor Cycles" del OCR) se
+  // agrega como opción para que el campo no aparezca vacío.
+  const typeOptions = formData.tipo && !POLICY_TYPES.some((t) => t.value === formData.tipo)
+    ? [{ value: formData.tipo, label: formData.tipo }, ...POLICY_TYPES]
+    : POLICY_TYPES
+
+  const parentescoOptions = formData.parentesco && !PARENTESCOS.includes(formData.parentesco)
+    ? [formData.parentesco, ...PARENTESCOS]
+    : PARENTESCOS
+
+  const FORMAS_PAGO = ["Mensual", "Bimestral", "Trimestral", "Semestral", "Anual", "Contado"]
+  const formaPagoOptions = formData.forma_pago && !FORMAS_PAGO.includes(formData.forma_pago)
+    ? [formData.forma_pago, ...FORMAS_PAGO]
+    : FORMAS_PAGO
+
+  const trigger = "isg-form__control w-full"
+
   return (
-    <div className="w-full">
-      <Card className="w-full border bg-card py-0 shadow-none">
-        <CardContent className="p-3">
-          <form onSubmit={handleSubmit} className="grid grid-cols-12 gap-3">
-            {/* Información del Cliente y Aseguradora */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-4">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <h2 className="text-sm font-semibold text-foreground">Información General</h2>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor="client_id" className="text-sm font-medium text-foreground">
-                    Cliente Gestor <span className="text-destructive">*</span>
-                  </Label>
-                  <Select
-                    value={formData.client_id}
-                    onValueChange={(value) => setFormData({ ...formData, client_id: value })}
-                    required
-                  >
-                    <SelectTrigger className="h-9 bg-background border-input">
-                      <SelectValue placeholder="Selecciona un cliente" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {clients.map((client) => (
-                        <SelectItem key={client.id} value={client.id}>
-                          {client.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="company_id" className="text-sm font-medium text-foreground">Aseguradora</Label>
-                  <Select
-                    value={formData.company_id}
-                    onValueChange={(value) => setFormData({ ...formData, company_id: value })}
-                  >
-                    <SelectTrigger className="h-9 bg-background border-input">
-                      <SelectValue placeholder="Selecciona una aseguradora" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {companies.map((company) => (
-                        <SelectItem key={company.id} value={company.id}>
+    <form onSubmit={handleSubmit} className="isg-form">
+      <div className="isg-form__body">
+        {/* Columna principal */}
+        <div className="space-y-4">
+          <Section title="Póliza">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Número de póliza" htmlFor="numero_poliza" required>
+                <Input
+                  id="numero_poliza"
+                  className="isg-form__control font-mono"
+                  value={formData.numero_poliza}
+                  onChange={(e) => setFormData({ ...formData, numero_poliza: e.target.value })}
+                  placeholder="Ej: POL-2024-001"
+                  required
+                />
+              </Field>
+              <Field label="Tipo de póliza" required>
+                <Select value={formData.tipo} onValueChange={(value) => setFormData({ ...formData, tipo: value })} required>
+                  <SelectTrigger className={trigger} aria-label="Tipo de póliza">
+                    <SelectValue placeholder="Elegí el tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {typeOptions.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Aseguradora">
+                <Select value={formData.company_id} onValueChange={(value) => setFormData({ ...formData, company_id: value })}>
+                  <SelectTrigger className={trigger} aria-label="Aseguradora">
+                    <SelectValue placeholder="Elegí la aseguradora" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {companies.map((company) => (
+                      <SelectItem key={company.id} value={company.id}>
+                        <span className="flex items-center gap-2.5">
+                          <CompanyLogo name={company.name} />
                           {company.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-
-            {/* Información del Asegurado */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-8">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <User className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold text-foreground">Información del Asegurado</h2>
-              </div>
-
-              <div className="flex items-center space-x-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
-                <input
-                  type="checkbox"
-                  id="useClientAsInsured"
-                  checked={useClientAsInsured}
-                  onChange={(e) => setUseClientAsInsured(e.target.checked)}
-                  className="h-4 w-4 text-primary focus:ring-primary border-input rounded"
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Cliente gestor" required>
+                <Select value={formData.client_id} onValueChange={(value) => setFormData({ ...formData, client_id: value })} required>
+                  <SelectTrigger className={trigger} aria-label="Cliente gestor">
+                    <SelectValue placeholder="Elegí un cliente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id}>{client.nombre}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Inicio de vigencia" htmlFor="vigencia_inicio" required>
+                <Input
+                  id="vigencia_inicio"
+                  type="date"
+                  className="isg-form__control"
+                  value={formData.vigencia_inicio}
+                  onChange={(e) => setFormData({ ...formData, vigencia_inicio: e.target.value })}
+                  required
                 />
-                <Label htmlFor="useClientAsInsured" className="text-sm font-medium text-foreground">
-                  El asegurado es el mismo cliente gestor
-                </Label>
-              </div>
-
-              {!useClientAsInsured && (
-                <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-muted/30 p-2">
-                  <div className="space-y-1">
-                    <Label htmlFor="nombre_asegurado" className="text-sm font-medium text-foreground">
-                      Nombre del Asegurado <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="nombre_asegurado"
-                      className="h-9 bg-background border-input"
-                      value={formData.nombre_asegurado}
-                      onChange={(e) => setFormData({ ...formData, nombre_asegurado: e.target.value })}
-                      placeholder="Nombre completo"
-                      required={!useClientAsInsured}
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="documento_asegurado" className="text-sm font-medium text-foreground">Documento</Label>
-                    <Input
-                      id="documento_asegurado"
-                      className="h-9 bg-background border-input"
-                      value={formData.documento_asegurado}
-                      onChange={(e) => setFormData({ ...formData, documento_asegurado: e.target.value })}
-                      placeholder="CI del asegurado"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="parentesco" className="text-sm font-medium text-foreground">
-                      Parentesco <span className="text-destructive">*</span>
-                    </Label>
-                    <Select
-                      value={formData.parentesco}
-                      onValueChange={(value) => setFormData({ ...formData, parentesco: value })}
-                      required={!useClientAsInsured}
-                    >
-                      <SelectTrigger className="h-9 bg-background border-input">
-                        <SelectValue placeholder="Relación" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Cónyuge">Cónyuge</SelectItem>
-                        <SelectItem value="Hijo/a">Hijo/a</SelectItem>
-                        <SelectItem value="Padre">Padre</SelectItem>
-                        <SelectItem value="Madre">Madre</SelectItem>
-                        <SelectItem value="Hermano/a">Hermano/a</SelectItem>
-                        <SelectItem value="Familiar">Familiar</SelectItem>
-                        <SelectItem value="Tercero">Tercero</SelectItem>
-                        <SelectItem value="Otro">Otro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
-
-              {useClientAsInsured && selectedClient && (
-                <div className="rounded-lg border border-primary/20 bg-primary/10 px-3 py-2">
-                  <p className="text-sm text-primary font-medium">
-                    <strong>Asegurado:</strong> {selectedClient.nombre} (Titular)
-                  </p>
-                </div>
-              )}
+              </Field>
+              <Field label="Fin de vigencia" htmlFor="vigencia_fin" required>
+                <Input
+                  id="vigencia_fin"
+                  type="date"
+                  className="isg-form__control"
+                  value={formData.vigencia_fin}
+                  min={formData.vigencia_inicio || undefined}
+                  onChange={(e) => setFormData({ ...formData, vigencia_fin: e.target.value })}
+                  required
+                />
+              </Field>
             </div>
+          </Section>
 
-            {/* Detalles de la Póliza */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-6">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <h2 className="text-sm font-semibold text-foreground">Detalles de la Póliza</h2>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor="numero_poliza" className="text-sm font-medium text-foreground">
-                    Número de Póliza <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="numero_poliza"
-                    className="h-9 bg-background border-input"
-                    value={formData.numero_poliza}
-                    onChange={(e) => setFormData({ ...formData, numero_poliza: e.target.value })}
-                    placeholder="Ej: POL-2024-001"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="tipo" className="text-sm font-medium text-foreground">
-                    Tipo de Póliza <span className="text-destructive">*</span>
-                  </Label>
-                  <Select
-                    value={formData.tipo}
-                    onValueChange={(value) => setFormData({ ...formData, tipo: value })}
-                    required
-                  >
-                    <SelectTrigger className="h-9 bg-background border-input">
-                      <SelectValue placeholder="Selecciona el tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Auto">Auto</SelectItem>
-                      <SelectItem value="Vida">Vida</SelectItem>
-                      <SelectItem value="Hogar">Hogar</SelectItem>
-                      <SelectItem value="Alquiler">Garantía de alquiler</SelectItem>
-                      <SelectItem value="Salud">Salud</SelectItem>
-                      <SelectItem value="Empresarial">Empresarial</SelectItem>
-                      <SelectItem value="Otro">Otro</SelectItem>
-                      <SelectItem value="Camiones">Camiones</SelectItem>
-                      <SelectItem value="Taxi">Taxi</SelectItem>
-                      <SelectItem value="Agricola">Agricola</SelectItem>
-                      <SelectItem value="Motos">Motos</SelectItem>
-                      <SelectItem value="Lancha">Lancha</SelectItem>
-
-
-
-
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor="vigencia_inicio" className="text-sm font-medium text-foreground">
-                    Fecha de Inicio <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="vigencia_inicio"
-                    type="date"
-                    className="h-9 bg-background border-input"
-                    value={formData.vigencia_inicio}
-                    onChange={(e) => setFormData({ ...formData, vigencia_inicio: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="vigencia_fin" className="text-sm font-medium text-foreground">
-                    Fecha de Fin <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="vigencia_fin"
-                    type="date"
-                    className="h-9 bg-background border-input"
-                    value={formData.vigencia_fin}
-                    onChange={(e) => setFormData({ ...formData, vigencia_fin: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Facturación */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-6">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <h2 className="text-sm font-semibold text-foreground">Facturación</h2>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor="prima_monto" className="text-sm font-medium text-foreground">
-                    Prima / Monto Facturado
-                  </Label>
-                  <div className="flex gap-2">
-                    <Select
-                      value={formData.moneda}
-                      onValueChange={(value) => setFormData({ ...formData, moneda: value })}
-                    >
-                      <SelectTrigger className="h-9 w-24 bg-background border-input">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="UYU">UYU</SelectItem>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="EUR">EUR</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      id="prima_monto"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      className="h-9 bg-background border-input flex-1"
-                      value={formData.prima_monto}
-                      onChange={(e) => setFormData({ ...formData, prima_monto: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="forma_pago" className="text-sm font-medium text-foreground">
-                    Forma de Pago
-                  </Label>
-                  <Select
-                    value={formData.forma_pago}
-                    onValueChange={(value) => setFormData({ ...formData, forma_pago: value })}
-                  >
-                    <SelectTrigger className="h-9 bg-background border-input">
-                      <SelectValue placeholder="Seleccionar frecuencia" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Mensual">Mensual</SelectItem>
-                      <SelectItem value="Bimestral">Bimestral</SelectItem>
-                      <SelectItem value="Trimestral">Trimestral</SelectItem>
-                      <SelectItem value="Semestral">Semestral</SelectItem>
-                      <SelectItem value="Anual">Anual</SelectItem>
-                      <SelectItem value="Contado">Contado</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="col-span-2 space-y-1">
-                  <Label htmlFor="numero_factura" className="text-sm font-medium text-foreground">
-                    N° de Factura / Recibo
-                  </Label>
-                  <Input
-                    id="numero_factura"
-                    type="text"
-                    placeholder="Ej: F-001234"
-                    className="h-9 bg-background border-input"
-                    value={formData.numero_factura}
-                    onChange={(e) => setFormData({ ...formData, numero_factura: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Documentos */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-6">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <h2 className="text-sm font-semibold text-foreground">Documentos de la Póliza</h2>
-              </div>
-
-              <div className="space-y-2">
-                {/* Área de carga de archivos */}
-                <div className="rounded-lg border-2 border-dashed border-border bg-muted/20 p-2 text-center transition-colors hover:border-primary/50">
-                  <Upload className="mx-auto mb-1 h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <label htmlFor="file-upload" className="cursor-pointer">
-                      <span className="text-sm font-medium text-foreground hover:text-primary transition-colors">
-                        Arrastra archivos aquí o haz clic para seleccionar
-                      </span>
-                      <input
-                        id="file-upload"
-                        name="file-upload"
-                        type="file"
-                        multiple
-                        className="sr-only"
-                        accept=".pdf,.doc,.docx"
-                        onChange={handleFileChange}
-                      />
-                    </label>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      PDF, DOC, DOCX hasta 10MB cada uno. Puedes seleccionar múltiples archivos.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Lista de archivos */}
-                {fileAttachments.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-medium text-foreground">
-                        Archivos adjuntos
-                      </h3>
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                        {fileAttachments.length} archivo{fileAttachments.length !== 1 ? 's' : ''}
-                      </span>
-                    </div>
-                    <div className="flex max-h-16 flex-wrap gap-1 overflow-y-auto">
-                      {fileAttachments.map((attachment) => (
-                        <div
-                          key={attachment.id}
-                          className="flex min-w-40 flex-1 items-center justify-between rounded-lg border border-border bg-card p-1.5 transition-shadow hover:shadow-sm"
-                        >
-                          <div className="flex items-center min-w-0 flex-1">
-                            <FileText className="h-4 w-4 flex-shrink-0 text-primary" />
-                            <div className="ml-2 min-w-0 flex-1">
-                              <p className="truncate text-xs font-medium text-foreground">
-                                {attachment.name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {attachment.size ? formatFileSize(attachment.size) : "Archivo existente"}
-                              </p>
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeFile(attachment.id)}
-                            className="ml-2 flex-shrink-0 text-muted-foreground hover:text-destructive"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+          <Section title="Asegurado" icon={<User className="h-4 w-4 text-primary" aria-hidden />}>
+            <label htmlFor="useClientAsInsured" className="isg-form__check">
+              <input
+                type="checkbox"
+                id="useClientAsInsured"
+                checked={useClientAsInsured}
+                onChange={(e) => setUseClientAsInsured(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">El asegurado es el cliente gestor</span>
+                {useClientAsInsured && selectedClient && (
+                  <span className="block truncate text-xs text-muted-foreground">{selectedClient.nombre} · Titular</span>
                 )}
-              </div>
-            </div>
+              </span>
+            </label>
 
-            {/* Notas */}
-            <div className="col-span-12 space-y-2 rounded-xl border border-border bg-background/20 p-3 lg:col-span-6">
-              <div className="flex items-center gap-2 border-b border-border pb-2">
-                <div className="h-5 w-1.5 rounded-full bg-primary"></div>
-                <h2 className="text-sm font-semibold text-foreground">Información Adicional</h2>
+            {!useClientAsInsured && (
+              <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr_1fr]">
+                <Field label="Nombre del asegurado" htmlFor="nombre_asegurado" required>
+                  <Input
+                    id="nombre_asegurado"
+                    className="isg-form__control"
+                    value={formData.nombre_asegurado}
+                    onChange={(e) => setFormData({ ...formData, nombre_asegurado: e.target.value })}
+                    placeholder="Nombre completo"
+                    required={!useClientAsInsured}
+                  />
+                </Field>
+                <Field label="Documento" htmlFor="documento_asegurado">
+                  <Input
+                    id="documento_asegurado"
+                    className="isg-form__control"
+                    value={formData.documento_asegurado}
+                    onChange={(e) => setFormData({ ...formData, documento_asegurado: e.target.value })}
+                    placeholder="CI"
+                    inputMode="numeric"
+                  />
+                </Field>
+                <Field label="Parentesco" required>
+                  <Select
+                    value={formData.parentesco}
+                    onValueChange={(value) => setFormData({ ...formData, parentesco: value })}
+                    required={!useClientAsInsured}
+                  >
+                    <SelectTrigger className={trigger} aria-label="Parentesco">
+                      <SelectValue placeholder="Elegí" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {parentescoOptions.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </Field>
               </div>
+            )}
+          </Section>
 
-              <div className="space-y-1">
-                <Label htmlFor="notas" className="text-sm font-medium text-foreground">Notas</Label>
-                <Textarea
-                  id="notas"
-                  value={formData.notas}
-                  onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
-                  placeholder="Notas adicionales sobre la póliza..."
-                  rows={3}
-                  className="h-20 resize-none bg-background border-input"
+          <Section title="Notas">
+            <Textarea
+              id="notas"
+              aria-label="Notas"
+              value={formData.notas}
+              onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
+              placeholder="Matrícula, vehículo, coberturas, observaciones…"
+              rows={5}
+              className="isg-form__control min-h-28 resize-y leading-relaxed"
+            />
+          </Section>
+        </div>
+
+        {/* Columna lateral */}
+        <div className="space-y-4">
+          <Section title="Facturación">
+            <Field label="Prima / monto facturado" htmlFor="prima_monto">
+              <div className="isg-form__money">
+                <Select value={formData.moneda} onValueChange={(value) => setFormData({ ...formData, moneda: value })}>
+                  <SelectTrigger className="isg-form__currency" aria-label="Moneda">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="UYU">UYU</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="EUR">EUR</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  id="prima_monto"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  className="isg-form__amount"
+                  value={formData.prima_monto}
+                  onChange={(e) => setFormData({ ...formData, prima_monto: e.target.value })}
                 />
               </div>
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Forma de pago">
+                <Select value={formData.forma_pago} onValueChange={(value) => setFormData({ ...formData, forma_pago: value })}>
+                  <SelectTrigger className={trigger} aria-label="Forma de pago">
+                    <SelectValue placeholder="Elegí" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {formaPagoOptions.map((f) => (
+                      <SelectItem key={f} value={f}>{f}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="N° factura / recibo" htmlFor="numero_factura">
+                <Input
+                  id="numero_factura"
+                  placeholder="F-001234"
+                  className="isg-form__control"
+                  value={formData.numero_factura}
+                  onChange={(e) => setFormData({ ...formData, numero_factura: e.target.value })}
+                />
+              </Field>
             </div>
+          </Section>
 
-            {/* Botones de acción */}
-            <div className="col-span-12 flex flex-col-reverse justify-end gap-2 border-t border-border pt-2 sm:flex-row">
-              <Button type="button" variant="outline" className="h-9 w-full sm:w-auto">
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={uploading} className="h-9 w-full sm:w-auto">
-                {uploading ? "Procesando..." : initialData ? "Actualizar Póliza" : "Crear Póliza"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          <Section title="Documentos">
+            <label
+              htmlFor="file-upload"
+              className="isg-form__drop"
+              data-dragging={dragging || undefined}
+              onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(Array.from(e.dataTransfer.files)) }}
+            >
+              <span className="isg-form__dropicon" aria-hidden><Upload /></span>
+              <span className="text-sm font-medium">Arrastrá o <span className="text-primary underline-offset-2 hover:underline">elegí archivos</span></span>
+              <span className="text-xs text-muted-foreground">PDF, DOC o DOCX · hasta 10 MB</span>
+              <input
+                id="file-upload"
+                name="file-upload"
+                type="file"
+                multiple
+                className="sr-only"
+                accept=".pdf,.doc,.docx"
+                onChange={handleFileChange}
+              />
+            </label>
+
+            {fileAttachments.length > 0 && (
+              <ul className="space-y-2" aria-label="Archivos adjuntos">
+                {fileAttachments.map((attachment) => (
+                  <li key={attachment.id} className="isg-form__file">
+                    <span className="isg-form__fileicon" aria-hidden><FileText /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium" title={attachment.name}>{attachment.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {attachment.size ? `${formatFileSize(attachment.size)} · nuevo` : "Ya guardado"}
+                      </span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeFile(attachment.id)}
+                      className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                      aria-label={`Quitar ${attachment.name}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </div>
+      </div>
+
+      <footer className="isg-form__footer">
+        {onCancel && (
+          <Button type="button" variant="outline" className="h-10 w-full sm:w-auto" onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" disabled={uploading} className="h-10 w-full sm:w-auto sm:min-w-40">
+          {uploading ? "Guardando…" : initialData ? "Guardar cambios" : "Crear póliza"}
+        </Button>
+      </footer>
+    </form>
   )
 }

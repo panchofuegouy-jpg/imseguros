@@ -24,6 +24,10 @@ const VEIL_LAYERS = [
   { blur: 8, mask: "linear-gradient(to right, black 0%, black 16%, transparent 32%)" },
 ]
 
+/** El velo entra con arranque lento (sin el golpe inicial de un ease-out) y sale más rápido. */
+const VEIL_IN = "backdrop-filter 900ms cubic-bezier(.5,0,.3,1), -webkit-backdrop-filter 900ms cubic-bezier(.5,0,.3,1)"
+const VEIL_OUT = "backdrop-filter 450ms cubic-bezier(.4,0,.2,1), -webkit-backdrop-filter 450ms cubic-bezier(.4,0,.2,1)"
+
 /** Ancho que reserva el contenido: riel cerrado (72 + 16 de margen) o fijo abierto (256 + 24). */
 const RAIL_CLOSED = "88px"
 const RAIL_PINNED = "280px"
@@ -105,6 +109,8 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
     expanded ? "translate-x-0 opacity-100 delay-75" : "-translate-x-2 opacity-0",
   )
 
+  const veilOn = hovered && !pinned
+
   return (
     <>
     {/* Velo de vidrio detrás del riel abierto: desenfoque progresivo en capas que se
@@ -112,9 +118,9 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none fixed inset-0 z-[45] hidden transition-opacity duration-[420ms] lg:block",
-        EASE,
-        hovered && !pinned ? "opacity-100" : "opacity-0",
+        "pointer-events-none fixed inset-0 z-[45] hidden transition-opacity lg:block",
+        veilOn ? "duration-[900ms] ease-[cubic-bezier(.5,0,.3,1)]" : "duration-[450ms] ease-[cubic-bezier(.4,0,.2,1)]",
+        veilOn ? "opacity-100" : "opacity-0",
       )}
     >
       {VEIL_LAYERS.map((layer) => (
@@ -122,8 +128,11 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
           key={layer.blur}
           className="absolute inset-0"
           style={{
-            backdropFilter: `blur(${layer.blur}px)`,
-            WebkitBackdropFilter: `blur(${layer.blur}px)`,
+            // Se anima el radio del desenfoque (0 → n): la opacidad del padre sola no
+            // suaviza backdrop-filter y el blur entraba de golpe.
+            backdropFilter: `blur(${veilOn ? layer.blur : 0}px)`,
+            WebkitBackdropFilter: `blur(${veilOn ? layer.blur : 0}px)`,
+            transition: veilOn ? VEIL_IN : VEIL_OUT,
             maskImage: layer.mask,
             WebkitMaskImage: layer.mask,
           }}
@@ -150,7 +159,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
         if (!event.currentTarget.contains(event.relatedTarget as Node)) schedule(false)
       }}
       className={cn(
-        "fixed inset-y-3 left-3 z-50 hidden flex-col overflow-clip rounded-[22px] border border-white/[0.08] text-[#c9d6d4] lg:flex",
+        "isg-rail fixed inset-y-3 left-3 z-50 hidden flex-col overflow-clip rounded-[22px] border border-white/[0.08] text-[#c9d6d4] lg:flex",
         "bg-[#0b1d1f] shadow-[0_24px_60px_-20px_rgb(7_20_21/0.55)]",
         "transition-[width,box-shadow] duration-[420ms]",
         EASE,
@@ -161,7 +170,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
       {/* Luz y grilla */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]"
+        className="isg-rail__grid pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent_45%)]"
         style={{
           backgroundImage:
             "linear-gradient(rgb(127 195 189 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(127 195 189 / .07) 1px, transparent 1px)",
@@ -169,16 +178,16 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
         }}
       />
       <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-64 rounded-full bg-[#2f8f87]/30 blur-[80px]" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-20 size-56 rounded-full bg-[#1f5257]/50 blur-[70px]" />
+      <div aria-hidden className="isg-rail__glow2 pointer-events-none absolute -bottom-24 -right-20 size-56 rounded-full bg-[#1f5257]/50 blur-[70px]" />
       <div aria-hidden className="pointer-events-none absolute inset-y-6 right-0 w-px bg-gradient-to-b from-transparent via-[#7fc3bd]/30 to-transparent" />
 
       {/* Logo y pin */}
       <div className="relative flex h-[72px] shrink-0 items-center px-[18px]">
         <Link href="/admin" aria-label="Isgleas Seguros, ir al inicio" className="group relative block h-9 w-[204px] outline-none">
           {/* El ícono queda fijo, igual abierto o cerrado; solo aparece el nombre al lado */}
-          <IsgleasLiveMark className="absolute left-0 top-0 size-9" />
+          <IsgleasLiveMark tone={isDark ? "oscuro" : "claro"} className="absolute left-0 top-0 size-9" />
           <IsgleasLogo
-            tone="oscuro"
+            tone={isDark ? "oscuro" : "claro"}
             hideSymbol
             className={cn(
               "absolute left-0 top-[-4.5px] w-[144px] transition-[opacity,transform,filter] duration-300",
@@ -195,7 +204,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
           title={pinned ? "Soltar el menú" : "Fijar el menú abierto"}
           tabIndex={expanded ? 0 : -1}
           className={cn(
-            "absolute right-3 grid size-8 place-items-center rounded-lg border transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#7fc3bd]",
+            "isg-rail__pin absolute right-3 grid size-8 place-items-center rounded-lg border transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#7fc3bd]",
             EASE,
             expanded ? "scale-100 opacity-100 delay-100" : "pointer-events-none scale-75 opacity-0",
             pinned
@@ -207,7 +216,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
         </button>
       </div>
 
-      <div className="mx-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      <div className="isg-rail__sep isg-rail__sep--top mx-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
       {/* Navegación */}
       <nav
@@ -221,7 +230,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-3 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] transition-[transform,height,opacity] duration-300",
+            "isg-rail__pill pointer-events-none absolute inset-x-3 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] transition-[transform,height,opacity] duration-300",
             EASE,
             glow.visible ? "opacity-100" : "opacity-0",
           )}
@@ -231,7 +240,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
         {activeTop !== null && (
           <span
             aria-hidden
-            className={cn("pointer-events-none absolute inset-x-3 h-11 rounded-xl transition-transform duration-500", EASE)}
+            className={cn("isg-rail__active pointer-events-none absolute inset-x-3 h-11 rounded-xl transition-transform duration-500", EASE)}
             style={{
               transform: `translateY(${activeTop}px)`,
               top: 0,
@@ -251,7 +260,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute left-[14px] top-2 h-px w-5 bg-white/15 transition-opacity duration-200",
+                    "isg-rail__dash absolute left-[14px] top-2 h-px w-5 bg-white/15 transition-opacity duration-200",
                     expanded ? "opacity-0" : "opacity-100",
                   )}
                 />
@@ -268,7 +277,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
                   onMouseEnter={(event) => moveGlow(event.currentTarget)}
                   onFocus={(event) => moveGlow(event.currentTarget)}
                   className={cn(
-                    "group relative flex h-11 items-center gap-3.5 rounded-xl px-[14px] text-[15px] font-medium outline-none transition-colors duration-200",
+                    "isg-rail__link group relative flex h-11 items-center gap-3.5 rounded-xl px-[14px] text-[15px] font-medium outline-none transition-colors duration-200",
                     "focus-visible:ring-2 focus-visible:ring-[#7fc3bd]/70",
                     isActive ? "text-white" : "text-[#a9bab8] hover:text-white",
                   )}
@@ -293,14 +302,14 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
 
       {/* Pie: usuario, tema y salida */}
       <div className="relative space-y-1 p-3">
-        <div className="mx-1 mb-2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <div className="isg-rail__sep mx-1 mb-2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
         <div className="flex h-12 items-center gap-3 rounded-xl px-[10px]">
           <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#4fa9a1] to-[#1f5257] font-mono text-[11px] font-semibold text-white ring-2 ring-[#7fc3bd]/25">
             {initials(userName) || "·"}
-            <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-[#0b1d1f] bg-[#8fd3a6]" />
+            <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full isg-rail__online border-2 border-[#0b1d1f] bg-[#8fd3a6]" />
           </span>
           <div className={cn("min-w-0", label)}>
-            <p className="truncate text-sm font-semibold capitalize text-white">{userName}</p>
+            <p className="isg-rail__user truncate text-sm font-semibold capitalize text-white">{userName}</p>
             <p className="truncate text-xs text-[#6f8583]">{userRole}</p>
           </div>
         </div>
@@ -326,7 +335,7 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
             onClick={onClick}
             aria-label={expanded ? undefined : text}
             className={cn(
-              "group flex h-10 w-full items-center gap-3.5 rounded-xl px-[14px] text-sm text-[#a9bab8] outline-none transition-colors duration-200",
+              "isg-rail__btn group flex h-10 w-full items-center gap-3.5 rounded-xl px-[14px] text-sm text-[#a9bab8] outline-none transition-colors duration-200",
               "hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:ring-[#7fc3bd]/70",
               key === "salir" && "hover:bg-[#f4a59d]/10 hover:text-[#f4a59d]",
             )}
@@ -344,8 +353,8 @@ export function DesktopRail({ groups, activeHref, userName, userRole, onSignOut 
             <span className={label}>{text}</span>
           </button>
         ))}
-        <div className="mx-1 mt-2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        <DteSignature labelClassName={label} />
+        <div className="isg-rail__sep mx-1 mt-2 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <div className="isg-rail__dte"><DteSignature labelClassName={label} color={isDark ? undefined : "#2F6F73"} /></div>
       </div>
     </aside>
     </>

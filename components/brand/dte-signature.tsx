@@ -113,7 +113,7 @@ function IsotipoDte({ className }: { className?: string }) {
  * Firma para el pie de la barra lateral. `labelClassName` recibe las clases que
  * esconden el texto cuando la barra está cerrada: ahí queda solo la esfera.
  */
-export function DteSignature({ labelClassName, tabIndex }: { labelClassName?: string; tabIndex?: number }) {
+export function DteSignature({ labelClassName, tabIndex, color }: { labelClassName?: string; tabIndex?: number; color?: string }) {
   return (
     <a
       href="https://grupodte.com"
@@ -124,7 +124,7 @@ export function DteSignature({ labelClassName, tabIndex }: { labelClassName?: st
       title="Desarrollado por Grupo DTE"
       className="group flex h-9 w-full items-center gap-2.5 rounded-xl px-[15px] text-white/45 outline-none transition-colors duration-200 hover:text-white/80 focus-visible:ring-2 focus-visible:ring-[#7fc3bd]/70"
     >
-      <EsferaDte className="size-4 shrink-0 opacity-80 transition-opacity duration-200 group-hover:opacity-100" />
+      <EsferaDte color={color} className="size-4 shrink-0 opacity-80 transition-opacity duration-200 group-hover:opacity-100" />
       <span className={cn("flex items-center gap-[7px]", labelClassName)}>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em]">Desarrollado por</span>
         <IsotipoDte className="h-[10px] w-auto text-white" />

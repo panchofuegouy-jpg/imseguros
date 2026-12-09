@@ -1,11 +1,11 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
-import { createPortal } from "react-dom"
+import { useState, useEffect, useCallback, useRef } from "react"
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
-import { Plus, Search, User, Trash2, RefreshCw, Mail, MailX, MessageCircle, ArrowRight, Copy, Check, IdCard, X } from "lucide-react"
+import { Plus, Search, User, Trash2, RefreshCw, Mail, MailX, ArrowUp, ArrowDown, ArrowUpDown, ArrowRight, Copy, Check, IdCard, X } from "lucide-react"
 import { CreateClientDialog } from "@/components/create-client-dialog"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -42,6 +42,8 @@ interface Client {
     policies?: { count: number }[]
 }
 
+type ClientSortKey = "numero" | "nombre" | "polizas"
+
 interface ClientPageContentProps {
     initialClients: Client[]
     onClientsUpdate: () => void
@@ -56,17 +58,15 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
     const [copiedValueKey, setCopiedValueKey] = useState<string | null>(null)
     const [isSearchFocused, setIsSearchFocused] = useState(false)
     const [highlightedSuggestion, setHighlightedSuggestion] = useState(-1)
-    const [topbarActionsContainer, setTopbarActionsContainer] = useState<HTMLElement | null>(null)
-    const itemsPerPage = 25
+    const itemsPerPage = 50
+    const [sort, setSort] = useState<{ key: ClientSortKey; dir: "asc" | "desc" } | null>(null)
+    const sentinelRef = useRef<HTMLDivElement | null>(null)
 
     useEffect(() => {
         setClients(initialClients)
         setCurrentPage(1)
     }, [initialClients])
 
-    useEffect(() => {
-        setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"))
-    }, [])
 
     // Función de búsqueda mejorada
     const fuzzyMatch = (text: string, search: string): boolean => {
@@ -177,14 +177,54 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
         { length: Math.max(0, pageGroupEnd - pageGroupStart + 1) },
         (_, index) => pageGroupStart + index,
     )
-    const paginatedClients = filteredClients.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage,
-    )
+    // Orden por columna (clic: asc → desc → original), sobre toda la lista.
+    const sortValue = (c: Client, key: ClientSortKey): string | number => {
+        if (key === "numero") return c.numero_cliente ?? -1
+        if (key === "polizas") return c.policies?.[0]?.count ?? 0
+        return (c.nombre || "").trim()
+    }
+    if (sort) {
+        const dir = sort.dir === "asc" ? 1 : -1
+        filteredClients.sort((a, b) => {
+            const x = sortValue(a, sort.key), y = sortValue(b, sort.key)
+            return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "es", { sensitivity: "base" })) * dir
+        })
+    }
+    const toggleSort = (key: ClientSortKey) => {
+        setSort((prev) => (prev?.key !== key ? { key, dir: "asc" } : prev.dir === "asc" ? { key, dir: "desc" } : null))
+        setCurrentPage(1)
+    }
+    const SortHead = ({ k, label, className = "" }: { k: ClientSortKey; label: string; className?: string }) => {
+        const active = sort?.key === k
+        const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown
+        return (
+            <TableHead className={`eyebrow !text-muted-foreground ${className}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+                <button type="button" onClick={() => toggleSort(k)} className="isg-sort" data-active={active || undefined}>
+                    {label}
+                    <Icon className="isg-sort__icon" aria-hidden />
+                </button>
+            </TableHead>
+        )
+    }
+
+    // Scroll infinito: se dibujan de a 50 a medida que se baja.
+    const hasMore = currentPage < totalPages
+    const paginatedClients = filteredClients.slice(0, currentPage * itemsPerPage)
+
+    useEffect(() => {
+        const el = sentinelRef.current
+        if (!el || !hasMore) return
+        const io = new IntersectionObserver(
+            (entries) => { if (entries[0]?.isIntersecting) setCurrentPage((p) => Math.min(p + 1, totalPages)) },
+            { rootMargin: "600px 0px" },
+        )
+        io.observe(el)
+        return () => io.disconnect()
+    }, [hasMore, totalPages, currentPage])
 
     return (
         <div className="space-y-6">
-            {topbarActionsContainer && createPortal(
+            <section className="isg-search !overflow-visible">
             <div className="flex w-full items-center gap-3">
                 <div className="group relative min-w-0 flex-1">
                     <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary" />
@@ -229,7 +269,7 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                 setHighlightedSuggestion(-1)
                             }
                         }}
-                        className="h-14 w-full rounded-xl border-border/60 bg-card/50 pl-12 pr-12 text-lg shadow-sm transition-all duration-200 placeholder:text-base placeholder:text-muted-foreground hover:border-border focus-visible:border-primary/50 focus-visible:bg-background focus-visible:ring-4 focus-visible:ring-primary/10 md:text-lg"
+                        className="h-[52px] w-full rounded-[14px] border-border bg-background pl-12 pr-12 text-base shadow-none transition-all duration-200 placeholder:text-base placeholder:text-muted-foreground focus-visible:border-primary/55 focus-visible:ring-4 focus-visible:ring-primary/15 md:text-base"
                     />
                     {searchTerm && (
                         <Button
@@ -290,17 +330,17 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                         </div>
                     )}
                 </div>
-            </div>,
-            topbarActionsContainer,
-            )}
+            </div>
+            </section>
 
             <div className="relative overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
                 <span aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-                <Table className="[&_td]:py-3 [&_th]:h-11">
+                <Table className="isg-due-table table-fixed [&_td]:py-3 [&_th]:h-11">
                     <TableHeader>
                         <TableRow className="border-b bg-muted/40 hover:bg-muted/40">
-                            <TableHead className="eyebrow w-32 pl-5 !text-muted-foreground">N° Cliente</TableHead>
-                            <TableHead className="eyebrow !text-muted-foreground">Nombre</TableHead>
+                            <SortHead k="numero" label="N° Cliente" className="w-36 pl-5" />
+                            <SortHead k="nombre" label="Nombre" />
+                            <SortHead k="polizas" label="Pólizas" className="w-28 text-center" />
                             <TableHead className="eyebrow w-24 text-center !text-muted-foreground">Email</TableHead>
                             <TableHead className="eyebrow w-28 text-center !text-muted-foreground">Documento</TableHead>
                             <TableHead className="eyebrow w-28 text-center !text-muted-foreground">WhatsApp</TableHead>
@@ -324,12 +364,13 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                         <span className="block truncate text-[15px] font-semibold text-foreground transition-colors group-hover/name:text-primary group-focus-visible/name:underline">
                                             {client.nombre}
                                         </span>
-                                        {typeof client.policies?.[0]?.count === "number" && (
-                                            <span className="block text-xs text-muted-foreground">
-                                                {client.policies[0].count} {client.policies[0].count === 1 ? "póliza" : "pólizas"}
-                                            </span>
+                                        {client.documento && (
+                                            <span className="block truncate font-mono text-xs text-muted-foreground">{client.documento}</span>
                                         )}
                                     </Link>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                    <span className="isg-tabs__count !min-w-8 !h-6 !text-xs" title="Pólizas">{client.policies?.[0]?.count ?? 0}</span>
                                 </TableCell>
                                 <TableCell className="text-center">
                                     {client.email ? (
@@ -433,9 +474,9 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                                                     rel="noopener noreferrer"
                                                     title="Abrir WhatsApp"
                                                     aria-label={`Abrir WhatsApp de ${client.nombre}`}
-                                                    className="inline-flex size-9 items-center justify-center rounded-xl border border-border/70 bg-background/60 text-[#1f6b3d] transition-all duration-200 hover:-translate-y-px hover:border-[#1f6b3d]/40 hover:bg-success-soft hover:shadow-[0_6px_16px_-8px_rgb(31_107_61/.5)] dark:text-[#8fd3a6]"
+                                                    className="isg-act isg-act--wa !size-9"
                                                 >
-                                                    <MessageCircle className="h-4 w-4" />
+                                                    <WhatsAppIcon className="size-[17px]" />
                                                 </a>
                                             ) : null;
                                         })()
@@ -495,59 +536,17 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
                 </Table>
             </div>
 
-            {totalPages > 1 && (
-                <Pagination className="py-1">
-                    <PaginationContent className="gap-0.5">
-                        <PaginationItem>
-                            <PaginationPrevious
-                                href="#"
-                                aria-disabled={currentPage === 1}
-                                className="h-7 w-7 p-0 [&_span]:hidden aria-disabled:pointer-events-none aria-disabled:opacity-40"
-                                onClick={(e) => {
-                                    e.preventDefault()
-                                    if (currentPage > 1) setCurrentPage(currentPage - 1)
-                                }}
-                            />
-                        </PaginationItem>
-                        {pageGroupStart > 1 && (
-                            <PaginationItem>
-                                <PaginationEllipsis className="h-7 w-7" />
-                            </PaginationItem>
-                        )}
-                        {visiblePages.map((page) => (
-                            <PaginationItem key={page}>
-                                <PaginationLink
-                                    href="#"
-                                    size="icon"
-                                    className="h-7 w-7 text-xs"
-                                    isActive={currentPage === page}
-                                    onClick={(e) => {
-                                        e.preventDefault()
-                                        setCurrentPage(page)
-                                    }}
-                                >
-                                    {page}
-                                </PaginationLink>
-                            </PaginationItem>
-                        ))}
-                        {pageGroupEnd < totalPages && (
-                            <PaginationItem>
-                                <PaginationEllipsis className="h-7 w-7" />
-                            </PaginationItem>
-                        )}
-                        <PaginationItem>
-                            <PaginationNext
-                                href="#"
-                                aria-disabled={currentPage === totalPages}
-                                className="h-7 w-7 p-0 [&_span]:hidden aria-disabled:pointer-events-none aria-disabled:opacity-40"
-                                onClick={(e) => {
-                                    e.preventDefault()
-                                    if (currentPage < totalPages) setCurrentPage(currentPage + 1)
-                                }}
-                            />
-                        </PaginationItem>
-                    </PaginationContent>
-                </Pagination>
+            {filteredClients.length > 0 && (
+                <div ref={sentinelRef} className="flex items-center justify-center gap-3 border-t border-dashed pt-4 text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    {hasMore ? (
+                        <>
+                            <span className="size-1.5 animate-pulse rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" aria-hidden />
+                            Cargando más · {paginatedClients.length} de {filteredClients.length}
+                        </>
+                    ) : (
+                        <>Mostrando los {filteredClients.length} clientes</>
+                    )}
+                </div>
             )}
 
             {paginatedClients.length === 0 && (

@@ -1,7 +1,6 @@
 "use client"
 
 import { LoadingScreen } from "@/components/ui/spinner"
-import { PageHeader } from "@/components/brand/page-header"
 import { createClient } from "@/lib/supabase/client"
 import { AdminLayout } from "@/components/admin-layout"
 import { ClientPageContent } from "@/components/client-page-content"
@@ -56,11 +55,6 @@ export default function ClientsPage() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <PageHeader
-          eyebrow="Cartera"
-          title="Clientes"
-          description="Tocá un cliente para ver su ficha, sus pólizas y sus datos de contacto."
-        />
         <ClientPageContent initialClients={clients} onClientsUpdate={getClients} />
       </div>
     </AdminLayout>

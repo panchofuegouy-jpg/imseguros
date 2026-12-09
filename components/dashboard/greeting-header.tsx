@@ -13,7 +13,7 @@ const MONTHS = [
 const STORAGE_KEY = "inicio:saludo-cerrado"
 
 /**
- * Saludo en una sola línea, todo con el mismo peso. Se puede cerrar y queda cerrado
+ * Saludo en una franja de una línea: nombre, fecha y lo pendiente en una etiqueta. Se puede cerrar y queda cerrado
  * hasta el día siguiente. Se calcula en el navegador: la hora es la de ella.
  */
 export function GreetingHeader({ pendingCount }: { pendingCount: number }) {
@@ -39,20 +39,27 @@ export function GreetingHeader({ pendingCount }: { pendingCount: number }) {
   }
 
   return (
-    <header data-tour="page-header" className="flex items-center gap-3 text-sm text-muted-foreground">
+    <header data-tour="page-header" className="isg-strip isg-greet -mt-2 !mb-4">
+      <span className="isg-hero__dot shrink-0" aria-hidden />
       <p className="min-w-0 flex-1 truncate">
-        {greeting(now)}
-        {name ? `, ${name}` : ""}
-        <span className="px-2 text-border" aria-hidden>·</span>
-        {WEEKDAYS[now.getDay()]} {now.getDate()} de {MONTHS[now.getMonth()]}
-        <span className="px-2 text-border" aria-hidden>·</span>
-        {pending}
+        <span className="font-semibold text-foreground">
+          {greeting(now)}
+          {name ? `, ${name}` : ""}
+        </span>
+        <span className="isg-strip__sep mx-3 inline-block align-middle" aria-hidden />
+        <span className="text-muted-foreground first-letter:uppercase inline-block">
+          {WEEKDAYS[now.getDay()]} {now.getDate()} de {MONTHS[now.getMonth()]}
+        </span>
       </p>
+      <span className="isg-greet__pending" data-done={pendingCount === 0 || undefined}>
+        <span className="isg-greet__pulse" aria-hidden />
+        {pending}
+      </span>
       <button
         type="button"
         onClick={close}
         aria-label="Cerrar saludo"
-        className="grid size-7 shrink-0 place-items-center rounded-md transition-colors duration-[120ms] hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+        className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
       >
         <X className="size-4" aria-hidden />
       </button>

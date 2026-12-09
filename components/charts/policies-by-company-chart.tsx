@@ -1,3 +1,4 @@
+import type React from "react"
 import { Building2 } from "lucide-react"
 import { formatNumber } from "@/lib/format"
 import { ChartBlock } from "@/components/charts/chart-block"
@@ -50,7 +51,7 @@ export function CompanyShareChart({ data }: CompanyShareChartProps) {
             const width = Math.max(2, (item.value / max) * 100)
             const lead = index === 0 && !item.rest
             return (
-              <li key={item.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
+              <li key={item.name} style={{ "--i": index } as React.CSSProperties} className="isg-chart__row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
                 <span className="flex min-w-0 items-center gap-2.5">
                   {!item.rest && <ChartCompanyMark name={item.name} />}
                   <span className={item.rest ? "truncate text-sm text-[var(--pp-muted)]" : "truncate text-sm font-medium text-[var(--pp-fg)]"}>
@@ -65,7 +66,7 @@ export function CompanyShareChart({ data }: CompanyShareChartProps) {
                 </span>
                 <div className="col-span-2 h-2 rounded-full bg-[var(--pp-track)]" aria-hidden>
                   <div
-                    className="relative h-full rounded-full"
+                    className="isg-chart__bar relative h-full rounded-full"
                     style={{
                       width: `${width}%`,
                       background: item.rest
@@ -76,7 +77,7 @@ export function CompanyShareChart({ data }: CompanyShareChartProps) {
                   >
                     {!item.rest && (
                       <span
-                        className="absolute right-0 top-1/2 size-2 -translate-y-1/2 translate-x-1/2 rounded-full bg-[var(--pp-hi)]"
+                        className="isg-chart__dot absolute right-0 top-1/2 size-2 -translate-y-1/2 translate-x-1/2 rounded-full bg-[var(--pp-hi)]"
                         style={{ boxShadow: "0 0 10px 2px rgb(127 195 189 / .8)" }}
                       />
                     )}

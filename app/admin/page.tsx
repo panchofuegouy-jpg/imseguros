@@ -1,3 +1,7 @@
+import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags"
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon"
+import { summarizePolicyNotes } from "@/lib/policy-summary"
+import { Car, Home, Info } from "lucide-react"
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
 import {
@@ -40,6 +44,7 @@ interface ExpiringPolicy {
   tipo: string | null
   vigencia_fin: string
   status: string | null
+  notas: string | null
   client_id: string
   clients: { nombre: string; telefono: string | null } | null
   companies: { name: string } | null
@@ -93,7 +98,7 @@ async function getData() {
     // Vencen en 7 días (o vencieron la semana pasada) y nadie cerró la gestión.
     supabase
       .from("policies")
-      .select("id, numero_poliza, tipo, vigencia_fin, status, client_id, clients(nombre, telefono), companies(name)")
+      .select("id, numero_poliza, tipo, vigencia_fin, status, notas, client_id, clients(nombre, telefono), companies(name)")
       .gte("vigencia_fin", toISODate(lastWeek))
       .lte("vigencia_fin", toISODate(in7))
       .not("status", "in", '("Renovada","No Renovada")')
@@ -191,9 +196,9 @@ function Deadline({ days }: { days: number | null }) {
 
 function WhatsAppButton({ href, label }: { href: string; label: string }) {
   return (
-    <Button asChild size="icon" variant="ghost" className="size-9 shrink-0 text-muted-foreground hover:text-primary">
+    <Button asChild size="icon" variant="ghost" className="size-9 shrink-0 rounded-xl border border-[#25d366]/30 bg-[#25d366]/10 text-[#25d366] hover:bg-[#25d366]/20 hover:text-[#25d366]">
       <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
-        <MessageCircle aria-hidden />
+        <WhatsAppIcon className="size-[18px]" />
       </a>
     </Button>
   )
@@ -391,10 +396,24 @@ export default async function AdminDashboard() {
                         <p className="truncate text-[15px] font-semibold text-foreground group-hover:text-primary group-focus-visible:underline">
                           {name}
                         </p>
-                        <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                          <span className="font-medium text-foreground/80">{policy.tipo ?? "Póliza"}</span>
-                          {policy.companies?.name && ` · ${policy.companies.name}`}
-                        </p>
+                        <div className="isg-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span className="isg-due__chip font-mono">{policy.numero_poliza}</span>
+                          {policy.companies?.name && <CompanyTag name={policy.companies.name} />}
+                          {policy.tipo && <TypeTag tipo={policy.tipo} />}
+                          <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{formatDateLong(policy.vigencia_fin)}</span>
+                        </div>
+                        {(() => {
+                          const sum = summarizePolicyNotes(policy.notas)
+                          if (!sum) return null
+                          const Icon = sum.kind === "vehiculo" ? Car : sum.kind === "inmueble" ? Home : Info
+                          return (
+                            <span className="isg-asset mt-1.5" title={policy.notas ?? undefined}>
+                              <Icon className="isg-asset__icon" aria-hidden />
+                              <span className="truncate">{sum.text}</span>
+                              {sum.extra && <span className="isg-asset__plate">{sum.extra}</span>}
+                            </span>
+                          )
+                        })()}
                       </Link>
                       {policy.status && policy.status !== "Pendiente" && (
                         <RenewalStatusBadge status={policy.status} className="hidden md:inline-flex" />

@@ -1,8 +1,7 @@
 "use client";
 
 import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags"
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,6 +17,10 @@ import { Loader2, RefreshCw, Edit, CheckCircle, AlertCircle, Clock, XCircle, Pho
 import Link from "next/link";
 import { normalizeOcrDate } from "@/lib/ocr-date";
 import { generateWhatsAppRenewalLink } from "@/lib/whatsapp-share";
+import { PolicyDocPreview } from "@/components/policy-doc-preview";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
+import { IsgleasLoader } from "@/components/brand/isgleas-loader";
+import { resolvePolicyFileUrl } from "@/lib/policy-file-url";
 import { ExpiryBadge } from "@/components/brand/status-badge";
 import { daysUntil, formatDate as formatDateUY, formatDateLong } from "@/lib/format";
 import {
@@ -40,6 +43,7 @@ interface Policy {
   vigencia_fin: string;
   notas?: string;
   archivo_urls?: string[];
+  archivo_url?: string | null;
   status: string;
   client_id: string;
   company_id: string;
@@ -68,7 +72,7 @@ interface Company {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'Pendiente', label: 'Pendiente', color: 'bg-muted-foreground', activeTab: 'pending' },
+  { value: 'Pendiente', label: 'Pendiente', color: 'bg-[#ef4444]', activeTab: 'pending' },
   { value: 'Contactado', label: 'Contactado', color: 'bg-primary', activeTab: 'pending' },
   { value: 'En Proceso', label: 'En Proceso', color: 'bg-info-strong', activeTab: 'pending' },
   { value: 'Renovada', label: 'Renovada', color: 'bg-success-strong', activeTab: 'history' },
@@ -81,6 +85,7 @@ const POLICY_TYPES = POLICY_TYPE_OPTIONS;
 
 export function PoliciesNearExpirationContent() {
   const [policies, setPolicies] = useState<Policy[]>([]);
+  const [docPreview, setDocPreview] = useState<{ urls: string[]; title: string } | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -97,11 +102,7 @@ export function PoliciesNearExpirationContent() {
   // Dialogo de renovación
   const [renewalDialogOpen, setRenewalDialogOpen] = useState(false);
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
-  const [topbarActionsContainer, setTopbarActionsContainer] = useState<HTMLElement | null>(null);
 
-  useEffect(() => {
-    setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"));
-  }, []);
 
   // Cargar compañías
   const fetchCompanies = async () => {
@@ -303,100 +304,77 @@ export function PoliciesNearExpirationContent() {
   const formatDate = (dateString: string) => formatDateUY(dateString);
   const formatShortDate = (dateString: string) => formatDateLong(dateString);
   const getDaysUntilExpiration = (expirationDate: string) => daysUntil(expirationDate) ?? 0;
+  // Urgencia: rojo menos de 10 días (o vencida), ámbar hasta 20, verde con margen.
+  const dueToneOf = (days: number) => (days < 10 ? 'danger' : days <= 20 ? 'warning' : 'ok') as 'danger' | 'warning' | 'ok';
+  const DUE_GROUPS = {
+    danger: { title: 'Vencen en menos de 10 días', hint: 'Prioridad' },
+    warning: { title: 'Vencen entre 10 y 20 días', hint: 'Próximas' },
+    ok: { title: 'Vencen en más de 20 días', hint: 'Con margen' },
+  } as const;
 
   return (
     <div className="space-y-6">
-      {topbarActionsContainer && createPortal(
-        <div className="flex h-14 w-full min-w-0 items-center justify-between gap-3">
-          <div className="flex h-full min-w-0 items-stretch gap-1">
-            <button
-              onClick={() => handleTabChange('pending')}
-              className={`truncate border-b-2 px-3 text-sm font-semibold transition-colors sm:px-4 sm:text-base ${
-                activeTab === 'pending'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Pendientes de Renovación
-            </button>
-            <button
-              onClick={() => handleTabChange('history')}
-              className={`truncate border-b-2 px-3 text-sm font-semibold transition-colors sm:px-4 sm:text-base ${
-                activeTab === 'history'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Historial de Renovadas
-            </button>
-          </div>
-          <Button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-          >
-            <RefreshCw className={`h-4 w-4 sm:mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Actualizar</span>
-          </Button>
-        </div>,
-        topbarActionsContainer,
-      )}
+      <PolicyDocPreview
+        urls={docPreview?.urls ?? []}
+        title={docPreview?.title ?? ''}
+        open={!!docPreview}
+        onOpenChange={(open) => { if (!open) setDocPreview(null); }}
+      />
 
-      {/* Filtros */}
-      <Card className="gap-0 py-4">
-        <CardContent className="px-4">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2" data-tour="renewals-search">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Buscar por cliente, aseguradora, póliza o teléfono…"
-                value={clientSearchTerm}
-                onChange={(e) => setClientSearchTerm(e.target.value)}
-                className="h-14 w-full rounded-xl pl-12 pr-4 text-lg placeholder:text-base"
-              />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-                aria-expanded={filtersOpen}
-                title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-                onClick={() => setFiltersOpen((open) => !open)}
-                className={`h-14 w-14 shrink-0 rounded-xl transition-colors ${
-                  filtersOpen ? "border-primary bg-primary/15 text-primary" : ""
-                }`}
-              >
-                <SlidersHorizontal className="h-5 w-5" />
-              </Button>
-            </div>
-            
-            {/* Otros filtros */}
-            {filtersOpen && (
-            <div className="animate-in fade-in-0 slide-in-from-top-2 border-t border-border/70 pt-3 duration-200">
+      {/* Buscador y filtros */}
+      {(() => {
+        const activeFilters = [selectedCompany, selectedType, ...(activeTab === 'pending' ? [selectedMonth, selectedStatus] : [])].filter((v) => v !== 'all').length;
+        return (
+      <section className="isg-search" data-open={filtersOpen || undefined}>
+        <div className="flex items-center gap-2" data-tour="renewals-search">
+          <div className="isg-search__field">
+            <Search className="isg-search__icon" aria-hidden />
+            <input
+              type="text"
+              placeholder="Buscar por cliente, aseguradora, póliza o teléfono…"
+              value={clientSearchTerm}
+              onChange={(e) => setClientSearchTerm(e.target.value)}
+              className="isg-search__input"
+              aria-label="Buscar pólizas"
+            />
+            {clientSearchTerm && (
+              <button type="button" className="isg-search__clear" onClick={() => setClientSearchTerm("")} aria-label="Borrar búsqueda">
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            aria-expanded={filtersOpen}
+            aria-controls="renewal-filters"
+            title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            onClick={() => setFiltersOpen((open) => !open)}
+            className="isg-search__toggle"
+          >
+            <SlidersHorizontal className="size-5" />
+            <span className="hidden sm:inline">Filtros</span>
+            {activeFilters > 0 && <span className="isg-search__badge">{activeFilters}</span>}
+          </button>
+        </div>
+
+        {/* Panel siempre montado: se abre animando la altura (grid 0fr → 1fr). */}
+        <div id="renewal-filters" className="isg-search__panel" inert={!filtersOpen || undefined}>
+          <div className="isg-search__panel-inner">
+            <div className="isg-search__panel-body">
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Filtros avanzados
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                  
-                >
+                <p className="isg-filter__head">Filtros avanzados</p>
+                <button type="button" onClick={clearFilters} disabled={activeFilters === 0} className="isg-search__reset">
+                  <X className="size-3.5" />
                   Limpiar filtros
-                </Button>
+                </button>
               </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {activeTab === 'pending' && (
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Mes de Vencimiento</label>
+                  <label className="isg-filter__label">Mes de Vencimiento</label>
                   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger>
+                  <SelectTrigger className="isg-filter__trigger w-full" data-active={selectedMonth !== 'all' || undefined}>
                     <SelectValue placeholder="Todos los meses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -412,9 +390,9 @@ export function PoliciesNearExpirationContent() {
               )}
 
               <div>
-                <label className="text-sm font-medium mb-2 block">Aseguradora</label>
+                <label className="isg-filter__label">Aseguradora</label>
                 <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                  <SelectTrigger>
+                  <SelectTrigger className="isg-filter__trigger w-full" data-active={selectedCompany !== 'all' || undefined}>
                     <SelectValue placeholder="Todas las aseguradoras" />
                   </SelectTrigger>
                   <SelectContent>
@@ -429,9 +407,9 @@ export function PoliciesNearExpirationContent() {
               </div>
 
               <div>
-                <label className="text-sm font-medium mb-2 block">Tipo de Póliza</label>
+                <label className="isg-filter__label">Tipo de Póliza</label>
                 <Select value={selectedType} onValueChange={setSelectedType}>
-                  <SelectTrigger>
+                  <SelectTrigger className="isg-filter__trigger w-full" data-active={selectedType !== 'all' || undefined}>
                     <SelectValue placeholder="Todos los tipos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -447,9 +425,9 @@ export function PoliciesNearExpirationContent() {
 
               {activeTab === 'pending' && (
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Estado</label>
+                  <label className="isg-filter__label">Estado</label>
                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger>
+                    <SelectTrigger className="isg-filter__trigger w-full" data-active={selectedStatus !== 'all' || undefined}>
                       <SelectValue placeholder="Todos los estados" />
                     </SelectTrigger>
                     <SelectContent>
@@ -465,23 +443,71 @@ export function PoliciesNearExpirationContent() {
               )}
             </div>
             </div>
-            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+        );
+      })()}
 
       {/* Tabla de pólizas */}
       <Card className="gap-4">
         <CardHeader className="px-4">
-          <CardTitle className="text-sm">
-            {activeTab === 'pending' 
-              ? `Pólizas por Vencer (${filteredPolicies.length}${filteredPolicies.length !== policies.length ? ` de ${policies.length}` : ''})` 
-              : `Pólizas Renovadas (${filteredPolicies.length}${filteredPolicies.length !== policies.length ? ` de ${policies.length}` : ''})`}
-          </CardTitle>
+          {(() => {
+            const counts = { danger: 0, warning: 0, ok: 0 };
+            if (activeTab === 'pending') filteredPolicies.forEach((p) => { counts[dueToneOf(getDaysUntilExpiration(p.vigencia_fin))]++; });
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="isg-tabs" role="tablist" aria-label="Renovaciones">
+                    {([['pending', 'Pendientes'], ['history', 'Renovadas']] as const).map(([key, text]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === key}
+                        onClick={() => handleTabChange(key)}
+                        className="isg-tabs__tab"
+                      >
+                        {text}
+                        {activeTab === key && <span className="isg-tabs__count">{filteredPolicies.length}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    variant="outline"
+                    size="icon"
+                    className="size-9 shrink-0 rounded-xl"
+                    aria-label="Actualizar"
+                    title="Actualizar"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+                  </Button>
+                </div>
+                {activeTab === 'pending' && !loading && (
+                  <div className="isg-due-summary">
+                    {(['danger', 'warning', 'ok'] as const).map((t) => (
+                      <div key={t} className="isg-due-summary__item" data-tone={t}>
+                        <strong>{counts[t]}</strong>
+                        <span>
+                          <span className="isg-due-summary__hint">{DUE_GROUPS[t].hint}</span>
+                          <span className="isg-due-summary__title">{t === 'danger' ? '< 10 días' : t === 'warning' ? '10 a 20 días' : '+ de 20 días'}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </CardHeader>
         <CardContent className="px-3 sm:px-4">
           {loading ? (
-            <div className="text-center py-8">Cargando pólizas...</div>
+            <div className="flex flex-col items-center justify-center gap-4 py-16" role="status" aria-live="polite">
+              <IsgleasLoader size={64} />
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Cargando pólizas</p>
+            </div>
           ) : filteredPolicies.length === 0 ? (
             <div className="text-center py-8">
               {policies.length === 0 
@@ -495,7 +521,7 @@ export function PoliciesNearExpirationContent() {
                 {filteredPolicies.map((policy) => {
                   const daysUntilExpiration = getDaysUntilExpiration(policy.vigencia_fin);
                   const isUrgent = daysUntilExpiration <= 7;
-                  const tone = isUrgent ? 'danger' : daysUntilExpiration <= 15 ? 'warning' : 'calm';
+                  const tone = dueToneOf(daysUntilExpiration);
                   const currentStatus = STATUS_OPTIONS.find((status) => status.value === policy.status);
                   const waLink = policy.clients.telefono ? getWhatsAppLink(policy) : null;
 
@@ -619,27 +645,58 @@ export function PoliciesNearExpirationContent() {
               {/* Desktop View - Table: 4 columnas para que acciones y estado
                   siempre estén a la vista, sin scroll horizontal. */}
               <div className="hidden md:block" data-tour="renewals-list">
-                <Table className="table-fixed">
+                <Table className="table-fixed isg-due-table">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[19%]">Vence</TableHead>
-                      <TableHead className="w-[37%]">Cliente y póliza</TableHead>
-                      <TableHead className="w-[18%]">Estado</TableHead>
-                      <TableHead className="w-[26%] text-right">Acciones</TableHead>
+                      <TableHead className="w-[21%]">Vence</TableHead>
+                      <TableHead className="w-[41%]">Cliente y póliza</TableHead>
+                      <TableHead className="w-[15%] text-center">Estado</TableHead>
+                      <TableHead className="w-[23%] text-center">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredPolicies.map((policy) => {
+                    {filteredPolicies.map((policy, rowIndex) => {
                       const daysUntilExpiration = getDaysUntilExpiration(policy.vigencia_fin);
-                      const isUrgent = daysUntilExpiration <= 7;
+                      const dueTone = dueToneOf(daysUntilExpiration);
+                      const prev = filteredPolicies[rowIndex - 1];
+                      const startsGroup = activeTab === 'pending' && (!prev || dueToneOf(getDaysUntilExpiration(prev.vigencia_fin)) !== dueTone);
+                      const groupCount = startsGroup ? filteredPolicies.filter((p) => dueToneOf(getDaysUntilExpiration(p.vigencia_fin)) === dueTone).length : 0;
                       const currentStatus = STATUS_OPTIONS.find((status) => status.value === policy.status);
                       const waLink = policy.clients.telefono ? getWhatsAppLink(policy) : null;
+                      const dueDate = new Date(`${policy.vigencia_fin.slice(0, 10)}T00:00:00`);
 
                       return (
-                        <TableRow key={policy.id} className={isUrgent ? "bg-danger-soft/40" : ""}>
+                        <React.Fragment key={policy.id}>
+                        {startsGroup && (
+                          <TableRow className="isg-due-group hover:bg-transparent" data-tone={dueTone}>
+                            <TableCell colSpan={4}>
+                              <span className="isg-due-group__dot" aria-hidden />
+                              {DUE_GROUPS[dueTone].title}
+                              <span className="isg-due-group__count">{groupCount}</span>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                        <TableRow className="isg-due-row" data-tone={dueTone}>
                           <TableCell className="whitespace-normal">
-                            <ExpiryBadge days={daysUntilExpiration} />
-                            <p className="mt-1 text-sm text-muted-foreground">{formatShortDate(policy.vigencia_fin)}</p>
+                            <div className="isg-due" data-tone={dueTone}>
+                              <div className="isg-due__count" aria-hidden>
+                                <strong>{daysUntilExpiration < 0 ? Math.abs(daysUntilExpiration) : daysUntilExpiration}</strong>
+                                <span>{daysUntilExpiration === 0 ? 'hoy' : Math.abs(daysUntilExpiration) === 1 ? 'día' : 'días'}</span>
+                              </div>
+                              <div className="min-w-0">
+                                <p className="isg-due__label">
+                                  {daysUntilExpiration < 0
+                                    ? `Venció hace ${Math.abs(daysUntilExpiration)} ${Math.abs(daysUntilExpiration) === 1 ? 'día' : 'días'}`
+                                    : daysUntilExpiration === 0 ? 'Vence hoy'
+                                    : daysUntilExpiration === 1 ? 'Vence mañana'
+                                    : `Vence en ${daysUntilExpiration} días`}
+                                </p>
+                                <p className="isg-due__date">
+                                  <span className="capitalize">{dueDate.toLocaleDateString('es-UY', { weekday: 'short' }).replace('.', '')}</span>{' '}
+                                  {dueDate.toLocaleDateString('es-UY', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '')}
+                                </p>
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell className="whitespace-normal">
                             <Link
@@ -648,67 +705,89 @@ export function PoliciesNearExpirationContent() {
                             >
                               {policy.clients.nombre}
                             </Link>
-                            <p className="truncate text-sm text-muted-foreground">
-                              Póliza {policy.numero_poliza} · {policy.tipo} · {policy.companies.name}
-                            </p>
+                            <div className="isg-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+                              <span className="isg-due__chip font-mono">{policy.numero_poliza}</span>
+                              <CompanyTag name={policy.companies.name} className="shrink-0" />
+                              <TypeTag tipo={policy.tipo} className="shrink-0" />
+                              {(() => {
+                                const files = policy.archivo_urls?.length ? policy.archivo_urls : policy.archivo_url ? [policy.archivo_url] : [];
+                                if (files.length === 0) return null;
+                                return (
+                                  <button
+                                    type="button"
+                                    className="isg-docchip shrink-0"
+                                    onClick={() => setDocPreview({ urls: Array.from(new Set(files)).map(resolvePolicyFileUrl), title: policy.numero_poliza })}
+                                    title="Ver el documento de la póliza"
+                                    aria-label={`Ver documento de la póliza ${policy.numero_poliza}`}
+                                  >
+                                    <FileText className="size-3.5" />
+                                    <span>Ver póliza</span>
+                                  </button>
+                                );
+                              })()}
+                            </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="sm" className="w-full justify-between gap-2 px-3">
-                                  <span className="flex min-w-0 items-center gap-2">
-                                    <span className={`size-2.5 shrink-0 rounded-full ${currentStatus?.color || "bg-muted-foreground"}`} />
-                                    <span className="truncate">{currentStatus?.label ?? policy.status}</span>
-                                  </span>
-                                  <ChevronDown className="size-4 shrink-0" />
-                                </Button>
+                                <button type="button" className="isg-status" aria-label={`Estado: ${currentStatus?.label ?? policy.status}. Cambiar`}>
+                                  <span className={`isg-status__dot ${currentStatus?.color || "bg-muted-foreground"}`} />
+                                  <span className="truncate">{currentStatus?.label ?? policy.status}</span>
+                                  <ChevronDown className="isg-status__chev" aria-hidden />
+                                </button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-48">
-                                {STATUS_OPTIONS.map((status) => (
-                                  <DropdownMenuItem
-                                    key={status.value}
-                                    onClick={() => updatePolicyStatus(policy.id, status.value)}
-                                    className="cursor-pointer py-2.5 text-base"
-                                    disabled={policy.status === status.value}
-                                  >
-                                    <span className={`mr-2 size-2.5 rounded-full ${status.color}`} />
-                                    {status.label}
-                                  </DropdownMenuItem>
-                                ))}
+                              <DropdownMenuContent align="center" sideOffset={6} className="isg-status-menu">
+                                <p className="isg-status-menu__head">Cambiar estado</p>
+                                {STATUS_OPTIONS.map((status) => {
+                                  const current = policy.status === status.value;
+                                  return (
+                                    <DropdownMenuItem
+                                      key={status.value}
+                                      onClick={() => { if (!current) updatePolicyStatus(policy.id, status.value); }}
+                                      className="isg-status-menu__item"
+                                      data-current={current || undefined}
+                                    >
+                                      <span className={`isg-status__dot ${status.color}`} />
+                                      <span className="flex-1 truncate">{status.label}</span>
+                                      {current && <CheckCircle className="isg-status-menu__check" aria-hidden />}
+                                    </DropdownMenuItem>
+                                  );
+                                })}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="isg-acts">
                               {waLink && (
-                                <Button
-                                  variant="outline"
-                                  size="icon"
+                                <button
+                                  type="button"
+                                  className="isg-act isg-act--wa"
                                   aria-label={`Escribirle a ${policy.clients.nombre} por WhatsApp`}
                                   title="Avisar por WhatsApp"
                                   onClick={() => window.open(waLink, "_blank")}
                                 >
-                                  <MessageCircle className="text-success-strong" />
-                                </Button>
+                                  <WhatsAppIcon className="size-[17px]" />
+                                </button>
                               )}
                               {policy.clients.telefono && (
-                                <Button
-                                  variant="outline"
-                                  size="icon"
+                                <button
+                                  type="button"
+                                  className="isg-act"
                                   aria-label={`Llamar a ${policy.clients.nombre}`}
                                   title="Llamar"
                                   onClick={() => window.open(`tel:${policy.clients.telefono}`, "_self")}
                                 >
-                                  <Phone />
-                                </Button>
+                                  <Phone className="size-4" />
+                                </button>
                               )}
-                              <Button size="sm" onClick={() => handleRenewal(policy)}>
-                                <RefreshCw />
+                              <button type="button" className="isg-act isg-act--renew" onClick={() => handleRenewal(policy)}>
+                                <RefreshCw className="size-4" />
                                 Renovar
-                              </Button>
+                              </button>
                             </div>
                           </TableCell>
                         </TableRow>
+                        </React.Fragment>
                       );
                     })}
                   </TableBody>

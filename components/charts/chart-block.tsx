@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { ChartReveal, CountUp } from "@/components/charts/chart-reveal"
 
 /** Bloque de gráfico dentro del panel oscuro de la cartera: vidrio, ícono, cifra grande y el gráfico. */
 export function ChartBlock({
@@ -28,7 +29,7 @@ export function ChartBlock({
             {title}
           </h3>
           <p className="flex items-baseline gap-2">
-            <span className="font-display text-3xl tabular-nums text-[var(--pp-fg)]">{figure}</span>
+            <span className="font-display text-3xl tabular-nums text-[var(--pp-fg)]"><CountUp value={figure} /></span>
             <span className="text-sm text-[var(--pp-muted)]">{figureLabel}</span>
           </p>
         </div>
@@ -36,7 +37,7 @@ export function ChartBlock({
           <Icon className="size-[18px]" aria-hidden />
         </span>
       </header>
-      <div className="flex-1">{children}</div>
+      <ChartReveal className="isg-chart flex-1">{children}</ChartReveal>
     </section>
   )
 }

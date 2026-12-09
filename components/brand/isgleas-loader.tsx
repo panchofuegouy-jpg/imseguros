@@ -54,7 +54,9 @@ export function IsgleasLoadingScreen({ label = "Cargando", className }: { label?
  * Ícono vivo para la marca en la barra: el LED respira y cada tanto una luz recorre el arco.
  * Al pasar el mouse por su contenedor (`group`), la luz pasa enseguida.
  */
-export function IsgleasLiveMark({ className }: { className?: string }) {
+/** tone "claro" para fondos claros: arco y fuste en petróleo, luz que barre en teal. */
+export function IsgleasLiveMark({ className, tone = "oscuro" }: { className?: string; tone?: "claro" | "oscuro" }) {
+  const light = tone === "claro"
   // ids únicos: el riel de escritorio y la barra del celular montan cada uno su ícono, y
   // si el primero del DOM está oculto (display: none) Chrome no pinta los url(#...) que lo usan.
   const uid = useId().replace(/:/g, "")
@@ -66,8 +68,8 @@ export function IsgleasLiveMark({ className }: { className?: string }) {
       <svg viewBox="4 4 16 16" className="relative size-full overflow-visible" aria-hidden>
         <defs>
           <linearGradient id={arcId} x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#2F8F87" />
-            <stop offset="1" stopColor="#7FC3BD" />
+            <stop offset="0" stopColor={light ? "#1F5257" : "#2F8F87"} />
+            <stop offset="1" stopColor={light ? "#2F8F87" : "#7FC3BD"} />
           </linearGradient>
           <filter id={blurId} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation=".7" />
@@ -75,10 +77,10 @@ export function IsgleasLiveMark({ className }: { className?: string }) {
         </defs>
         {/* Símbolo base */}
         <path d={ARC} fill="none" stroke={`url(#${arcId})`} strokeWidth="2.5" />
-        <rect x="10.75" y="11.25" width="2.5" height="8.75" fill="#FFFFFF" />
+        <rect x="10.75" y="11.25" width="2.5" height="8.75" fill={light ? "#1F5257" : "#FFFFFF"} />
         {/* Luz que barre el arco */}
-        <path className="isg-live-run" d={ARC} fill="none" stroke="#DCEDEA" strokeWidth="3" strokeLinecap="round" pathLength={100} filter={`url(#${blurId})`} opacity=".7" />
-        <path className="isg-live-run" d={ARC} fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" pathLength={100} opacity=".9" />
+        <path className="isg-live-run" d={ARC} fill="none" stroke={light ? "#7FC3BD" : "#DCEDEA"} strokeWidth="3" strokeLinecap="round" pathLength={100} filter={`url(#${blurId})`} opacity=".7" />
+        <path className="isg-live-run" d={ARC} fill="none" stroke={light ? "#DCEDEA" : "#FFFFFF"} strokeWidth="1.2" strokeLinecap="round" pathLength={100} opacity=".9" />
         {/* LED */}
         <rect className="isg-live-led-glow" x="10.75" y="8" width="2.5" height="2.5" fill="#F4B63F" filter={`url(#${blurId})`} />
         <rect x="10.75" y="8" width="2.5" height="2.5" fill="#F4B63F" />

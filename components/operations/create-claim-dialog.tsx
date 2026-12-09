@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Search, ShieldAlert } from "lucide-react"
+import { Car, Home, Info, Search, ShieldAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,8 @@ export type PolicyOption = {
   vigencia_fin?: string | null
   clients?: { id: string; nombre: string; documento?: string | null } | null
   companies?: { id: string; name: string } | null
+  /** Resumen del bien asegurado (vehículo + matrícula o dirección), si se conoce. */
+  bien?: { kind: "vehiculo" | "inmueble" | "otro"; text: string; extra?: string } | null
 }
 
 type Props = {
@@ -120,7 +122,7 @@ export function CreateClaimDialog({ basePath, policy, trigger, onCreated }: Prop
                 id="policy-search"
                 autoFocus
                 className="pl-9"
-                placeholder="Número de póliza, asegurado o documento"
+                placeholder="Cliente, número de póliza, documento o matrícula"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -145,6 +147,13 @@ export function CreateClaimDialog({ basePath, policy, trigger, onCreated }: Prop
                     {option.clients?.nombre || "Sin titular"}
                     {option.tipo ? ` · ${option.tipo}` : ""}
                   </span>
+                  {option.bien && (
+                    <span className="isg-asset">
+                      {option.bien.kind === "vehiculo" ? <Car className="isg-asset__icon" aria-hidden /> : option.bien.kind === "inmueble" ? <Home className="isg-asset__icon" aria-hidden /> : <Info className="isg-asset__icon" aria-hidden />}
+                      <span className="truncate">{option.bien.text}</span>
+                      {option.bien.extra && <span className="isg-asset__plate">{option.bien.extra}</span>}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>

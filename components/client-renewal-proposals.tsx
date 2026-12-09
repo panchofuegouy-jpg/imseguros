@@ -73,9 +73,29 @@ export function ClientRenewalProposals({ clientId, aumentoPct, hasPhone }: { cli
     if (ok) load()
   }
 
+  // Sin propuestas (o cargando): una sola línea, para no ocupar una tarjeta entera.
+  if (!error && (proposals === null || proposals.length === 0)) {
+    return (
+      <div className="isg-strip">
+        <span className="isg-hero__dot shrink-0" aria-hidden />
+        <span className="shrink-0 font-semibold">Propuestas de renovación</span>
+        <span className="isg-strip__sep" aria-hidden />
+        <span className="min-w-0 truncate text-muted-foreground">
+          {proposals === null ? "Cargando…" : "Sin propuestas"}
+          <span className="hidden sm:inline"> · aumento {aumentoPct ?? 3} % (se cambia en «Editar cliente»)</span>
+        </span>
+        <Link href="/admin/polizas/propuestas" className="isg-strip__action">
+          <Percent aria-hidden />
+          <span>Armar desde Excel BSE</span>
+        </Link>
+      </div>
+    )
+  }
+
   return (
     <SectionCard
-      title="Propuestas de renovación"
+      className="isg-panel"
+      title={<span className="isg-panel__title"><span className="isg-hero__dot" aria-hidden />Propuestas de renovación</span>}
       description={`Aumento en renovación de este cliente: ${aumentoPct ?? 3} %. Se cambia con «Editar cliente».`}
     >
       {proposals === null ? (

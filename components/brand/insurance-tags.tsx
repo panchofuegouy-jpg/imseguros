@@ -119,9 +119,45 @@ export function CompanyTag({ name, className }: { name?: string | null; classNam
 export function TypeTag({ tipo, className }: { tipo?: string | null; className?: string }) {
   if (!tipo) return <span className="text-xs text-muted-foreground">—</span>
   return (
-    <span className={cn(tagBase, className)} style={{ "--tag": typeColor(tipo) } as CSSProperties} title={tipo}>
+    <span className={cn(tagBase, "uppercase", className)} style={{ "--tag": typeColor(tipo) } as CSSProperties} title={tipo}>
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--tag)] shadow-[0_0_6px_var(--tag)]" />
       <span className="truncate">{tipo}</span>
+    </span>
+  )
+}
+
+/** Logos reales en public/aseguradoras. */
+const LOGOS: Record<string, string> = {
+  bse: "/aseguradoras/bse.png",
+  sura: "/aseguradoras/sura.png",
+  mapfre: "/aseguradoras/mapfre.png",
+  porto: "/aseguradoras/porto.png",
+  sancor: "/aseguradoras/sancor.png",
+}
+
+/** Logo de la aseguradora en una placa blanca; sin logo, su ícono o iniciales en su color. */
+export function CompanyLogo({ name, className }: { name: string; className?: string }) {
+  const key = slug(name)
+  const src = LOGOS[key] ?? Object.entries(LOGOS).find(([k]) => key.includes(k))?.[1]
+  const color = COMPANY_COLORS[key] ?? hashColor(key)
+  return (
+    <span className={cn("isg-logo", className)} style={{ "--tag": color } as CSSProperties} aria-hidden>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" />
+      ) : (
+        <CompanyMark name={name} className="size-3.5" />
+      )}
+    </span>
+  )
+}
+
+/** Ícono de la aseguradora (glifo de marca) en un cuadrito teñido con su color. */
+export function CompanyIconBadge({ name, className }: { name: string; className?: string }) {
+  const color = COMPANY_COLORS[slug(name)] ?? hashColor(slug(name))
+  return (
+    <span className={cn("isg-co-icon", className)} style={{ "--tag": color } as CSSProperties} aria-hidden>
+      <CompanyMark name={name} className="size-[18px]" />
     </span>
   )
 }

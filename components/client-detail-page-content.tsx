@@ -14,7 +14,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import PolicyForm from "@/components/policy-form";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Mail, Phone, User, Edit, Trash2, ExternalLink, Search, MessageCircle, Send, MapPin, IdCard, Building2, Hash, Sparkles, Cake } from 'lucide-react';
+import { CopyTile, CopyText } from '@/components/brand/copy-field';
+import { PolicyDocPreview } from '@/components/policy-doc-preview';
+import { Mail, Phone, Edit, Trash2, Eye, Search, MessageCircle, Send, MapPin, IdCard, Building2, Sparkles, Cake } from 'lucide-react';
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
@@ -78,6 +80,7 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
     const [searchTerm, setSearchTerm] = useState("");
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [docPreview, setDocPreview] = useState<{ urls: string[]; title: string; index: number } | null>(null);
     const [editingPolicy, setEditingPolicy] = useState<Policy | null>(null);
     const [isEditPolicyFormOpen, setIsEditPolicyFormOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -590,17 +593,16 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
         return (
             <div className="flex flex-wrap items-center justify-center gap-1">
                 {unique.map((url, index) => (
-                    <a
+                    <button
                         key={url}
-                        href={resolvePolicyFileUrl(url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md border border-primary/50 bg-primary/15 px-1 text-xs font-semibold text-foreground hover:bg-primary/25"
-                        title={`Abrir documento ${index + 1}`}
+                        type="button"
+                        onClick={() => setDocPreview({ urls: unique.map(resolvePolicyFileUrl), title: policy.numero_poliza, index })}
+                        className="isg-docchip"
+                        title={`Ver documento ${index + 1}`}
                     >
-                        <ExternalLink className="h-2.5 w-2.5" />
+                        <Eye className="h-3 w-3" />
                         {unique.length > 1 && index + 1}
-                    </a>
+                    </button>
                 ))}
             </div>
         );
@@ -620,14 +622,6 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
         return year && month && day ? `${day}/${month}/${year}` : dateString;
     };
 
-    const clientInitials = client.nombre
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase();
-
     const policiesWithAmount = policies.filter((policy) => policy.prima_monto != null);
     const totalPremiumUYU = policiesWithAmount
         .filter((policy) => (policy.moneda || 'UYU') === 'UYU')
@@ -639,25 +633,29 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
     return (
         <div className="space-y-4">
             {/* Client Details Card */}
-            <Card className="relative overflow-hidden border-border/80 bg-card/80 shadow-sm">
-                <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
-                <CardHeader className="border-b border-border/70 bg-muted/10 px-4 py-3.5">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                        <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-sm font-bold text-foreground">
-                                {clientInitials || <User className="h-6 w-6" />}
+            <Card className="isg-hero relative overflow-hidden border-border/80 bg-card/80 shadow-sm">
+                <span aria-hidden className="isg-hero__beam" />
+                <CardHeader className="relative z-[1] border-b border-border/60 px-5 pb-5 pt-6 sm:px-6">
+                    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                        <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+                            {/* Número de cliente: el dato que más se busca, en grande y con luz */}
+                            <div className="isg-hero__num flex-shrink-0" title={`Cliente ${client.numero_cliente || 'N/A'}`}>
+                                <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary/80">N° cliente</span>
+                                <span className="font-mono text-3xl font-bold leading-none tabular-nums sm:text-4xl">
+                                    {client.numero_cliente || '—'}
+                                </span>
                             </div>
                             <div className="min-w-0">
-                                <CardDescription className="mb-0.5 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                                <CardDescription className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-primary">
+                                    <span className="isg-hero__dot" aria-hidden />
                                     Perfil del cliente
                                 </CardDescription>
-                                <CardTitle className="truncate text-lg font-bold uppercase tracking-tight sm:text-xl" title={client.nombre}>
-                                    {client.nombre}
+                                <CardTitle
+                                    className="isg-hero__name text-2xl sm:truncate font-extrabold uppercase leading-tight tracking-tight sm:text-[2rem]"
+                                    title={client.nombre}
+                                >
+                                    <CopyText value={client.nombre} label="Nombre">{client.nombre}</CopyText>
                                 </CardTitle>
-                                <div className="mt-1 inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/60 px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                                    <Hash className="h-3 w-3 text-primary" />
-                                    Cliente {client.numero_cliente || 'N/A'}
-                                </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -711,98 +709,55 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="grid gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.6fr_1fr]">
-                    <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                            <Mail className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Email</p>
-                            <p className="truncate text-sm font-semibold normal-case" title={client.email}>{client.email || 'SIN EMAIL'}</p>
-                        </div>
+                <CardContent className="relative z-[1] space-y-2.5 p-4 sm:px-6 sm:pb-6">
+                    <div className="isg-fields">
+                        <CopyTile icon={<Mail />} label="Email" value={client.email} empty="Sin email" />
+                        <CopyTile icon={<Phone />} label="Teléfono" value={client.telefono} empty="Sin teléfono" />
+                        <CopyTile icon={<IdCard />} label="Documento" value={client.documento} empty="Sin documento" />
+                        {client.direccion && <CopyTile icon={<MapPin />} label="Dirección" value={client.direccion} className="isg-field--wide" />}
+                        {client.departamento && <CopyTile icon={<Building2 />} label="Departamento" value={client.departamento} />}
+                        {client.fecha_nacimiento && (
+                            <CopyTile
+                                icon={<Cake />}
+                                label="Cumpleaños"
+                                value={new Date(`${client.fecha_nacimiento}T00:00:00`).toLocaleDateString("es-UY", { day: "2-digit", month: "long" })}
+                            />
+                        )}
                     </div>
-                    {client.telefono && (
-                        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                                <Phone className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Teléfono</p>
-                                <a
-                                    href={getWhatsAppLink(client.telefono) || undefined}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="truncate text-sm font-semibold hover:text-primary"
-                                >
-                                    {client.telefono}
-                                </a>
-                            </div>
-                        </div>
-                    )}
-                    <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                            <IdCard className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Documento</p>
-                            <p className="truncate text-sm font-semibold">{client.documento || 'N/A'}</p>
-                        </div>
-                    </div>
-                    {client.direccion && (
-                        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                                <MapPin className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dirección</p>
-                                <p className="truncate text-sm font-semibold" title={client.direccion}>{client.direccion}</p>
-                            </div>
-                        </div>
-                    )}
-                    {client.departamento && (
-                        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                                <Building2 className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Departamento</p>
-                                <p className="truncate text-sm font-semibold">{client.departamento}</p>
-                            </div>
-                        </div>
-                    )}
-                    {client.fecha_nacimiento && (
-                        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/70 bg-background/35 p-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                                <Cake className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Cumpleaños</p>
-                                <p className="truncate text-sm font-semibold">
-                                    {new Date(`${client.fecha_nacimiento}T00:00:00`).toLocaleDateString("es-UY", { day: "2-digit", month: "long" })}
-                                </p>
-                            </div>
-                        </div>
-                    )}
                     {policiesWithAmount.length > 0 && (
-                        <div className="col-span-full grid gap-2 border-t border-border/70 pt-2.5 sm:grid-cols-3">
-                            <div className="flex items-center justify-between rounded-lg bg-muted/30 px-3 py-2">
-                                <span className="text-xs font-semibold text-muted-foreground">Prima total UYU</span>
-                                <strong className="text-sm">{totalPremiumUYU.toLocaleString('es-UY', { minimumFractionDigits: 2 })}</strong>
+                        <div className="grid gap-2.5 sm:grid-cols-3">
+                            <div className="isg-hero__stat isg-hero__stat--main">
+                                <span className="isg-hero__label">Prima total</span>
+                                <strong className="isg-hero__kpi">
+                                    <span className="isg-hero__cur">UYU</span>
+                                    {totalPremiumUYU.toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </strong>
                             </div>
                             {totalPremiumUSD > 0 && (
-                                <div className="flex items-center justify-between rounded-lg bg-muted/30 px-3 py-2">
-                                    <span className="text-xs font-semibold text-muted-foreground">Prima total USD</span>
-                                    <strong className="text-sm">{totalPremiumUSD.toLocaleString('es-UY', { minimumFractionDigits: 2 })}</strong>
+                                <div className="isg-hero__stat isg-hero__stat--main">
+                                    <span className="isg-hero__label">Prima total</span>
+                                    <strong className="isg-hero__kpi">
+                                        <span className="isg-hero__cur">USD</span>
+                                        {totalPremiumUSD.toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </strong>
                                 </div>
                             )}
-                            <div className="flex items-center justify-between rounded-lg bg-muted/30 px-3 py-2">
-                                <span className="text-xs font-semibold text-muted-foreground">Pólizas con monto</span>
-                                <strong className="text-sm">{policiesWithAmount.length} / {policies.length}</strong>
+                            <div className="isg-hero__stat">
+                                <span className="isg-hero__label">Pólizas con monto</span>
+                                <strong className="isg-hero__kpi">{policiesWithAmount.length} / {policies.length}</strong>
                             </div>
                         </div>
                     )}
                 </CardContent>
             </Card>
+
+            <PolicyDocPreview
+                urls={docPreview?.urls ?? []}
+                title={docPreview?.title ?? ''}
+                initialIndex={docPreview?.index ?? 0}
+                open={!!docPreview}
+                onOpenChange={(open) => { if (!open) setDocPreview(null); }}
+            />
 
             <CreateClientDialog
                 open={isEditModalOpen}
@@ -850,11 +805,11 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                             </DrawerTrigger>
                             <DrawerContent className="h-[95vh]">
                                 <DrawerHeader className="text-left">
-                                    <DrawerTitle>Cargar Póliza Manual</DrawerTitle>
+                                    <DrawerTitle>Cargar póliza manual</DrawerTitle>
                                     <DrawerDescription>Ingresa los detalles de la nueva póliza para {client.nombre}.</DrawerDescription>
                                 </DrawerHeader>
-                                <div className="px-4 pb-4 overflow-y-auto flex-1">
-                                    <PolicyForm clients={[{ id: client.id, nombre: client.nombre }]} companies={companies} onSubmit={handleCreatePolicy} />
+                                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                                    <PolicyForm clients={[{ id: client.id, nombre: client.nombre }]} companies={companies} onSubmit={handleCreatePolicy} onCancel={() => setIsFormOpen(false)} />
                                 </div>
                             </DrawerContent>
                         </Drawer>
@@ -863,12 +818,12 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                             <DialogTrigger asChild>
                                 <Button variant="outline" data-tour="manual-policy">Cargar póliza manual</Button>
                             </DialogTrigger>
-                            <DialogContent className="w-[calc(100vw-1rem)] max-h-[96vh] gap-3 overflow-hidden p-4 sm:max-w-[1280px]">
+                            <DialogContent className="isg-form-dialog" overlayClassName="isg-form-overlay">
                                 <DialogHeader>
-                                    <DialogTitle>Cargar Póliza Manual</DialogTitle>
+                                    <DialogTitle>Cargar póliza manual</DialogTitle>
                                     <DialogDescription>Ingresa los detalles de la nueva póliza para {client.nombre}.</DialogDescription>
                                 </DialogHeader>
-                                <PolicyForm clients={[{ id: client.id, nombre: client.nombre }]} companies={companies} onSubmit={handleCreatePolicy} />
+                                <PolicyForm clients={[{ id: client.id, nombre: client.nombre }]} companies={companies} onSubmit={handleCreatePolicy} onCancel={() => setIsFormOpen(false)} />
                             </DialogContent>
                         </Dialog>
                     )}
@@ -876,11 +831,15 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
             </div>
             </div>
 
-            <Card className="gap-4 py-4 overflow-visible h-auto">
-                <CardHeader className="px-4">
+            <Card className="isg-panel gap-4 py-4 overflow-visible h-auto">
+                <CardHeader className="border-b border-border/60 px-4 pb-4 sm:px-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <CardTitle className="text-sm">
-                            Pólizas ({filteredPolicies.length}{filteredPolicies.length !== policies.length ? ` de ${policies.length}` : ''})
+                        <CardTitle className="isg-panel__title text-base">
+                            <span className="isg-hero__dot" aria-hidden />
+                            Pólizas
+                            <span className="isg-panel__count">
+                                {filteredPolicies.length}{filteredPolicies.length !== policies.length ? ` / ${policies.length}` : ''}
+                            </span>
                         </CardTitle>
                         {vigentes.length > 0 && (
                             <div className="flex flex-wrap gap-2">
@@ -1079,31 +1038,33 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                 <Drawer open={isEditPolicyFormOpen} onOpenChange={setIsEditPolicyFormOpen}>
                     <DrawerContent className="h-[95vh]">
                         <DrawerHeader className="text-left">
-                            <DrawerTitle>Editar Póliza</DrawerTitle>
-                            <DrawerDescription>Actualiza los detalles de la póliza.</DrawerDescription>
+                            <DrawerTitle>Editar póliza</DrawerTitle>
+                            <DrawerDescription>Revisá y actualizá los datos de la póliza.</DrawerDescription>
                         </DrawerHeader>
-                        <div className="px-4 pb-4 overflow-y-auto flex-1">
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                             <PolicyForm
                                 clients={[{ id: client.id, nombre: client.nombre }]}
                                 companies={companies}
                                 onSubmit={handleUpdatePolicy}
                                 initialData={editingPolicy}
+                                onCancel={() => setIsEditPolicyFormOpen(false)}
                             />
                         </div>
                     </DrawerContent>
                 </Drawer>
             ) : (
                 <Dialog open={isEditPolicyFormOpen} onOpenChange={setIsEditPolicyFormOpen}>
-                    <DialogContent className="w-[calc(100vw-1rem)] max-h-[96vh] gap-3 overflow-hidden p-4 sm:max-w-[1280px]">
+                    <DialogContent className="isg-form-dialog" overlayClassName="isg-form-overlay">
                         <DialogHeader>
-                            <DialogTitle>Editar Póliza</DialogTitle>
-                            <DialogDescription>Actualiza los detalles de la póliza.</DialogDescription>
+                            <DialogTitle>Editar póliza</DialogTitle>
+                            <DialogDescription>Revisá y actualizá los datos de la póliza.</DialogDescription>
                         </DialogHeader>
                         <PolicyForm
                             clients={[{ id: client.id, nombre: client.nombre }]}
                             companies={companies}
                             onSubmit={handleUpdatePolicy}
                             initialData={editingPolicy}
+                            onCancel={() => setIsEditPolicyFormOpen(false)}
                         />
                     </DialogContent>
                 </Dialog>

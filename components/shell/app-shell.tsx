@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
 import type { LucideIcon } from "lucide-react"
-import { LogOut, Menu, Moon, Sun } from "lucide-react"
+import { LogOut, Menu, Moon, Search, Sun, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { switchThemeWithTransition } from "@/lib/theme-transition"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -272,6 +272,10 @@ export function AppShell({
 }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCompact] = useState(false)
+  // Barra de escritorio abajo a la derecha: abierta o cerrada (se recuerda).
+  const [dockOpen, setDockOpen] = useState(true)
+  useEffect(() => { if (localStorage.getItem("isg-dock") === "closed") setDockOpen(false) }, [])
+  const setDock = (open: boolean) => { setDockOpen(open); localStorage.setItem("isg-dock", open ? "open" : "closed") }
 
   // Al bajar, la barra superior se achica a la mitad; vuelve al tope.
   useEffect(() => {
@@ -317,8 +321,20 @@ export function AppShell({
         {/* Barra superior: cápsula de vidrio flotante que se achica a la mitad al bajar */}
         <div
           data-compact={compact}
-          className="group/top sticky top-0 z-40 px-3 pt-2 sm:px-4 lg:px-8 lg:pt-3"
+          data-docked={dockOpen ? "open" : "closed"}
+          className="group/top isg-dock sticky top-0 z-40 pt-2 lg:pt-3"
         >
+          {/* Escritorio: la barra vive abajo a la derecha y se puede cerrar. */}
+          <button
+            type="button"
+            onClick={() => setDock(true)}
+            className="isg-dock__fab"
+            aria-label="Abrir barra de búsqueda y acciones"
+            title="Buscar y acciones (Ctrl K)"
+          >
+            <Search className="size-5" />
+          </button>
+          <div className="isg-dock__body mx-auto w-full max-w-[1400px] px-3 sm:px-6 lg:px-10">
           <div
             className={cn(
               "relative isolate overflow-clip rounded-2xl border border-border/70 bg-card/70 backdrop-blur-xl backdrop-saturate-150",
@@ -345,11 +361,21 @@ export function AppShell({
                 <Menu className="size-5" />
               </button>
               {topbar}
+              <button
+                type="button"
+                onClick={() => setDock(false)}
+                className="isg-dock__close"
+                aria-label="Cerrar barra"
+                title="Cerrar barra"
+              >
+                <X className="size-4" />
+              </button>
             </div>
           </div>
           {pageActionsId && (
             <div id={pageActionsId} className="flex items-center gap-3 px-2 pt-2 empty:hidden" />
           )}
+          </div>
         </div>
 
         <main className="pb-28 pt-5 sm:pt-6 lg:pb-12">

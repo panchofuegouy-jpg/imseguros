@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, FileText, RefreshCw, Search, MessageCircle, StickyNote } from "lucide-react";
+import { FileText, RefreshCw, Search, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CompanyTag, TypeTag } from "@/components/brand/insurance-tags";
+import { CompanyIconBadge, CompanyTag, TypeTag } from "@/components/brand/insurance-tags";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { resolvePolicyFileUrl } from "@/lib/policy-file-url";
 import { generateWhatsAppPolicyLink } from "@/lib/whatsapp-share";
 import { useRouter } from "next/navigation";
+import { summarizePolicyNotes } from "@/lib/policy-summary";
+import { Car, Home, Info, ArrowDown, ArrowUp, ArrowUpDown, Check, ListFilter, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+type SortKey = "poliza" | "cliente" | "aseguradora" | "tipo" | "vigencia";
+import { PolicyDocPreview } from "@/components/policy-doc-preview";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 interface Policy {
   id: string;
@@ -49,15 +55,17 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
   // desde el server component) se refleja sin recargar la página.
   const policies = initialPolicies;
   const [searchTerm, setSearchTerm] = useState("");
+  const [docPreview, setDocPreview] = useState<{ urls: string[]; title: string } | null>(null);
+  const openDoc = (p: { archivo_urls?: string[]; numero_poliza: string; clients?: { nombre?: string } | null }) =>
+    setDocPreview({ urls: (p.archivo_urls ?? []).map((u) => resolvePolicyFileUrl(u)), title: `Póliza ${p.numero_poliza}${p.clients?.nombre ? ` · ${p.clients.nombre}` : ""}` });
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
-  const [topbarActionsContainer, setTopbarActionsContainer] = useState<HTMLElement | null>(null);
+  const [companyFilter, setCompanyFilter] = useState<string[]>([]);
+  const [typeFilter, setTypeFilter] = useState<string[]>([]);
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const itemsPerPage = 50;
 
-  useEffect(() => {
-    setTopbarActionsContainer(document.getElementById("page-header-actions") ?? document.getElementById("admin-topbar-actions"));
-  }, []);
 
   const fuzzyMatch = (text: string, search: string): boolean => {
     if (!text) return false;
@@ -80,7 +88,14 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
     return false;
   };
 
+  const companyOf = (p: Policy) => (p.companies?.name || "Sin aseguradora").trim();
+  const typeOf = (p: Policy) => (p.tipo || "Sin tipo").trim().toUpperCase();
+  const companyOptions = Array.from(new Set(policies.map(companyOf))).sort((a, b) => a.localeCompare(b, "es"));
+  const typeOptions = Array.from(new Set(policies.map(typeOf))).sort((a, b) => a.localeCompare(b, "es"));
+
   const filteredPolicies = policies.filter((policy) => {
+    if (companyFilter.length && !companyFilter.includes(companyOf(policy))) return false;
+    if (typeFilter.length && !typeFilter.includes(typeOf(policy))) return false;
     const search = searchTerm.trim();
     if (!search) return true;
 
@@ -98,9 +113,97 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
     );
   });
 
+  // Orden por columna: un clic ordena ascendente, otro descendente, otro vuelve al original.
+  const sortValue = (p: Policy, key: SortKey): string => {
+    switch (key) {
+      case "poliza": return p.numero_poliza || "";
+      case "cliente": return p.clients?.nombre || "";
+      case "aseguradora": return p.companies?.name || "";
+      case "tipo": return p.tipo || "";
+      case "vigencia": return (p.vigencia_fin || "").slice(0, 10);
+    }
+  };
+  if (sort) {
+    const dir = sort.dir === "asc" ? 1 : -1;
+    filteredPolicies.sort((a, b) =>
+      sortValue(a, sort.key).trim().localeCompare(sortValue(b, sort.key).trim(), "es", { numeric: true, sensitivity: "base" }) * dir,
+    );
+  }
+  const toggleSort = (key: SortKey) => {
+    setSort((prev) => (prev?.key !== key ? { key, dir: "asc" } : prev.dir === "asc" ? { key, dir: "desc" } : null));
+    setCurrentPage(1);
+  };
+  const SortHead = ({ k, label, className = "" }: { k: SortKey; label: string; className?: string }) => {
+    const active = sort?.key === k;
+    const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <TableHead className={`eyebrow !text-muted-foreground ${className}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+        <button type="button" onClick={() => toggleSort(k)} className="isg-sort" data-active={active || undefined}>
+          {label}
+          <Icon className="isg-sort__icon" aria-hidden />
+        </button>
+      </TableHead>
+    );
+  };
+
+  // Encabezado con filtro por valores (aseguradora, tipo): selección múltiple.
+  const FilterHead = ({ label, options, value, onChange, className = "", render }: {
+    label: string; options: string[]; value: string[]; onChange: (v: string[]) => void; className?: string;
+    render?: (o: string) => React.ReactNode;
+  }) => (
+    <TableHead className={`eyebrow !text-muted-foreground ${className}`}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="isg-sort" data-active={value.length > 0 || undefined}>
+            {label}
+            {value.length > 0 ? <span className="isg-sort__count">{value.length}</span> : <ListFilter className="isg-sort__icon" aria-hidden />}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" sideOffset={6} className="isg-status-menu max-h-80 min-w-56 overflow-y-auto">
+          <div className="flex items-center justify-between pr-1">
+            <p className="isg-status-menu__head">Filtrar {label.toLowerCase()}</p>
+            {value.length > 0 && (
+              <button type="button" onClick={() => { onChange([]); setCurrentPage(1); }} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground">
+                <X className="size-3" /> Limpiar
+              </button>
+            )}
+          </div>
+          {options.map((o) => {
+            const on = value.includes(o);
+            return (
+              <DropdownMenuItem
+                key={o}
+                onSelect={(e) => { e.preventDefault(); onChange(on ? value.filter((x) => x !== o) : [...value, o]); setCurrentPage(1); }}
+                className="isg-status-menu__item"
+                data-current={on || undefined}
+              >
+                <span className="flex-1 truncate">{render ? render(o) : o}</span>
+                {on && <Check className="isg-status-menu__check" aria-hidden />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </TableHead>
+  );
+
   const totalPages = Math.ceil(filteredPolicies.length / itemsPerPage);
+  const hasMore = currentPage < totalPages;
+  // Scroll infinito: al acercarse al final se suman 50 filas más (ya están en memoria,
+  // así que solo se dibuja de a poco en vez de todo junto).
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver(
+      (entries) => { if (entries[0]?.isIntersecting) setCurrentPage((p) => Math.min(p + 1, totalPages)); },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, totalPages, currentPage]);
   const paginatedPolicies = filteredPolicies.slice(
-    (currentPage - 1) * itemsPerPage,
+    0,
     currentPage * itemsPerPage,
   );
 
@@ -118,22 +221,6 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
 
   return (
     <div className="space-y-4">
-      {topbarActionsContainer &&
-        createPortal(
-          <div className="flex h-14 w-full items-center justify-end">
-            <Button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              variant="outline"
-              size="sm"
-              className="font-semibold"
-            >
-              <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-              Actualizar
-            </Button>
-          </div>,
-          topbarActionsContainer,
-        )}
 
       <Card className="gap-0 py-3">
         <CardContent className="px-3 sm:px-4">
@@ -151,10 +238,43 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
 
       <Card className="gap-4 py-4">
         <CardHeader className="px-4">
-          <CardTitle className="text-sm font-bold">
-            Pólizas ({filteredPolicies.length}
-            {filteredPolicies.length !== policies.length ? ` de ${policies.length}` : ""})
-          </CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CardTitle className="flex items-baseline gap-2 text-base">
+                Cartera
+                <span className="font-mono text-sm text-muted-foreground">
+                  {filteredPolicies.length}{filteredPolicies.length !== policies.length ? ` / ${policies.length}` : ""}
+                </span>
+              </CardTitle>
+              <Button onClick={handleRefresh} disabled={refreshing} variant="outline" size="icon" className="size-9 rounded-xl" aria-label="Actualizar" title="Actualizar">
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
+            {/* Resumen por aseguradora: clic filtra la tabla por esa compañía. */}
+            <div className="isg-co-summary">
+              {companyOptions.map((name) => {
+                const count = policies.filter((p) => companyOf(p) === name).length;
+                const on = companyFilter.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className="isg-co-summary__item"
+                    data-active={on || undefined}
+                    aria-pressed={on}
+                    title={on ? `Quitar filtro ${name}` : `Ver solo ${name}`}
+                    onClick={() => { setCompanyFilter(on ? companyFilter.filter((x) => x !== name) : [...companyFilter, name]); setCurrentPage(1); }}
+                  >
+                    <CompanyIconBadge name={name} />
+                    <span className="isg-co-summary__text">
+                      <span className="isg-co-summary__name">{name}</span>
+                      <strong>{count}</strong>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="px-3 sm:px-4">
           {filteredPolicies.length === 0 ? (
@@ -201,15 +321,14 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                     {policy.archivo_urls?.length || policy.clients?.telefono ? (
                       <div className="flex gap-2 mt-2 flex-wrap">
                         {policy.archivo_urls?.length ? (
-                          <a
-                            href={resolvePolicyFileUrl(policy.archivo_urls[0])}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => openDoc(policy)}
                             className="inline-flex items-center gap-1 rounded border border-primary/50 bg-primary/15 px-2 py-1 text-xs font-medium text-foreground hover:bg-primary/25"
                           >
                             <FileText className="h-3 w-3" />
                             Ver ({policy.archivo_urls.length})
-                          </a>
+                          </button>
                         ) : null}
                         {policy.clients?.telefono && (() => {
                           const waLink = generateWhatsAppPolicyLink(
@@ -227,7 +346,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded border border-success-strong/30 bg-success-soft px-2 py-1 text-xs font-medium text-success-strong hover:bg-success-soft/700/25"
                             >
-                              <MessageCircle className="h-3 w-3" />
+                              <WhatsAppIcon className="h-3.5 w-3.5" />
                               WhatsApp
                             </a>
                           ) : null;
@@ -238,17 +357,23 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                 ))}
               </div>
 
+              <PolicyDocPreview
+                urls={docPreview?.urls ?? []}
+                title={docPreview?.title ?? ""}
+                open={!!docPreview}
+                onOpenChange={(open) => { if (!open) setDocPreview(null); }}
+              />
               {/* Desktop View - Table */}
               <div className="relative hidden overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] md:block dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
                 <span aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-                <Table className="table-fixed text-sm [&_td]:py-3 [&_th]:h-11">
+                <Table className="isg-due-table table-fixed text-sm [&_td]:py-3 [&_th]:h-11">
                   <TableHeader>
                     <TableRow className="border-b bg-muted/40 hover:bg-muted/40">
-                      <TableHead className="eyebrow w-[11%] pl-5 !text-muted-foreground">Póliza</TableHead>
-                      <TableHead className="eyebrow w-[26%] !text-muted-foreground">Cliente</TableHead>
-                      <TableHead className="eyebrow w-[12%] text-center !text-muted-foreground">Aseguradora</TableHead>
-                      <TableHead className="eyebrow w-[15%] text-center !text-muted-foreground">Tipo</TableHead>
-                      <TableHead className="eyebrow w-[17%] text-center !text-muted-foreground">Vigencia</TableHead>
+                      <SortHead k="poliza" label="Póliza" className="w-[10%] pl-5" />
+                      <SortHead k="cliente" label="Cliente" className="w-[22%]" />
+                      <FilterHead label="Aseguradora" options={companyOptions} value={companyFilter} onChange={setCompanyFilter} className="w-[12%] text-center" />
+                      <FilterHead label="Tipo" options={typeOptions} value={typeFilter} onChange={setTypeFilter} className="w-[15%] text-center" />
+                      <SortHead k="vigencia" label="Vigencia" className="w-[22%] text-center" />
                       <TableHead className="eyebrow w-[12%] text-center !text-muted-foreground">Doc</TableHead>
                       <TableHead className="eyebrow w-[7%] pr-5 text-center !text-muted-foreground">Notas</TableHead>
                     </TableRow>
@@ -271,6 +396,18 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                           >
                             {policy.clients?.nombre || "Sin cliente"}
                           </Link>
+                          {(() => {
+                            const sum = summarizePolicyNotes(policy.notas);
+                            if (!sum) return null;
+                            const Icon = sum.kind === "vehiculo" ? Car : sum.kind === "inmueble" ? Home : Info;
+                            return (
+                              <span className="isg-asset" title={policy.notas ?? undefined}>
+                                <Icon className="isg-asset__icon" aria-hidden />
+                                <span className="truncate">{sum.text}</span>
+                                {sum.extra && <span className="isg-asset__plate">{sum.extra}</span>}
+                              </span>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell className="text-center">
                           <CompanyTag name={policy.companies?.name} />
@@ -279,24 +416,27 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                           <TypeTag tipo={policy.tipo} />
                         </TableCell>
                         <TableCell className="text-center">
-                          <span className="inline-flex flex-col items-center font-mono text-xs leading-tight tabular-nums">
-                            <span className="font-semibold text-foreground">{formatPolicyDate(policy.vigencia_fin)}</span>
-                            <span className="text-[11px] text-muted-foreground">desde {formatPolicyDate(policy.vigencia_inicio)}</span>
+                          <span className="inline-flex items-center justify-center gap-1">
+                            <span className="inline-flex rounded-md border border-success-strong/30 bg-success-soft px-1.5 py-1 text-xs font-semibold text-success-strong" title="Inicio">
+                              {formatPolicyDate(policy.vigencia_inicio)}
+                            </span>
+                            <span className="inline-flex rounded-md border border-destructive/30 bg-danger-soft px-1.5 py-1 text-xs font-semibold text-danger-strong" title="Vencimiento">
+                              {formatPolicyDate(policy.vigencia_fin)}
+                            </span>
                           </span>
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-1">
                             {policy.archivo_urls?.length ? (
-                              <a
-                                href={resolvePolicyFileUrl(policy.archivo_urls[0])}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <button
+                                type="button"
+                                onClick={() => openDoc(policy)}
                                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-border/70 bg-background/60 px-2 text-xs font-semibold text-primary transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-[0_6px_16px_-8px_rgb(31_82_87/.5)]"
-                                title={`ABRIR DOCUMENTO${policy.archivo_urls.length > 1 ? ` (+${policy.archivo_urls.length - 1})` : ""}`}
+                                title={`VER DOCUMENTO${policy.archivo_urls.length > 1 ? ` (+${policy.archivo_urls.length - 1})` : ""}`}
                               >
                                 <FileText className="h-3.5 w-3.5" />
                                 {policy.archivo_urls.length > 1 ? `+${policy.archivo_urls.length - 1}` : "VER"}
-                              </a>
+                              </button>
                             ) : (
                               <span className="inline-flex size-8 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground/50" title="Sin documento">—</span>
                             )}
@@ -317,7 +457,7 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
                                   className="inline-flex size-8 items-center justify-center rounded-lg border border-border/70 bg-background/60 text-success-strong transition-all duration-200 hover:-translate-y-px hover:border-success-strong/40 hover:bg-success-soft hover:shadow-[0_6px_16px_-8px_rgb(31_107_61/.5)]"
                                   title="Compartir por WhatsApp"
                                 >
-                                  <MessageCircle className="h-3.5 w-3.5 text-success-strong" />
+                                  <WhatsAppIcon className="h-4 w-4 text-[#25d366]" />
                                 </a>
                               ) : null;
                             })()}
@@ -349,33 +489,16 @@ export function PoliciesHistoryContent({ initialPolicies }: PoliciesHistoryConte
             </>
           )}
 
-          {filteredPolicies.length > itemsPerPage && (
-            <div className="mt-4 flex items-center justify-between gap-3 border-t pt-4">
-              <div className="text-xs text-muted-foreground">
-                {(currentPage - 1) * itemsPerPage + 1}–
-                {Math.min(currentPage * itemsPerPage, filteredPolicies.length)} DE {filteredPolicies.length}
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((previous) => Math.max(1, previous - 1))}
-                  disabled={currentPage === 1}
-                  aria-label="Página anterior"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-xs font-semibold">{currentPage} / {totalPages}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((previous) => Math.min(totalPages, previous + 1))}
-                  disabled={currentPage === totalPages}
-                  aria-label="Página siguiente"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+          {filteredPolicies.length > 0 && (
+            <div ref={sentinelRef} className="mt-4 flex items-center justify-center gap-3 border-t border-dashed pt-4 text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              {hasMore ? (
+                <>
+                  <span className="size-1.5 animate-pulse rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" aria-hidden />
+                  Cargando más · {paginatedPolicies.length} de {filteredPolicies.length}
+                </>
+              ) : (
+                <>Mostrando las {filteredPolicies.length} pólizas</>
+              )}
             </div>
           )}
         </CardContent>
