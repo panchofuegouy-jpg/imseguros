@@ -168,7 +168,7 @@ async function getData() {
 }
 
 /** Plazo de una póliza en palabras, con ícono: el estado nunca va solo con color. */
-function Deadline({ days }: { days: number | null }) {
+function Deadline({ days, className }: { days: number | null; className?: string }) {
   if (days === null) return null
   const overdue = days < 0
   const label = overdue
@@ -181,6 +181,7 @@ function Deadline({ days }: { days: number | null }) {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
+        className,
         overdue
           ? "bg-danger-soft text-danger-strong"
           : days <= 3
@@ -230,7 +231,7 @@ function BlockHead({ id, title, icon: Icon, count, href, linkLabel }: {
       </div>
       <Link
         href={href}
-        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:underline outline-none"
+        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-primary hover:underline focus-visible:underline outline-none"
       >
         {linkLabel}
         <ArrowRight className="size-3.5" aria-hidden />
@@ -260,7 +261,7 @@ export default async function AdminDashboard() {
         <GreetingHeader pendingCount={pendingToday} />
 
         <PortfolioPanel>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
             <PortfolioStat label="Clientes" value={formatNumber(data.totalClients)} href="/admin/clientes" icon={Users} highlight />
             <PortfolioStat label="Pólizas vigentes" value={formatNumber(data.activePolicies)} href="/admin/polizas" icon={ShieldCheck} />
             <PortfolioStat
@@ -388,19 +389,25 @@ export default async function AdminDashboard() {
                   })
                   const name = policy.clients?.nombre ?? "Cliente sin nombre"
                   return (
-                    <li key={policy.id} className="flex items-center gap-4 px-5 py-4 transition-colors duration-[120ms] hover:bg-muted/40 sm:px-6">
+                    <li key={policy.id} className="flex items-center gap-3 px-4 py-3.5 transition-colors sm:gap-4 sm:px-6 sm:py-4 duration-[120ms] hover:bg-muted/40 sm:px-6">
                       <Link
                         href={`/admin/clientes/${policy.client_id}`}
                         className="group min-w-0 flex-1 outline-none"
                       >
-                        <p className="truncate text-[15px] font-semibold text-foreground group-hover:text-primary group-focus-visible:underline">
-                          {name}
+                        {/* En el celular el plazo va arriba, junto a la fecha, para dejarle todo el ancho al nombre. */}
+                        <div className="mb-1.5 flex items-center gap-2 sm:hidden">
+                          <Deadline days={days} className="!px-2 !py-0.5 !text-[11px]" />
+                          <span className="font-mono text-[10.5px] uppercase tracking-wide text-muted-foreground">{formatDateLong(policy.vigencia_fin)}</span>
+                        </div>
+                        <p className="line-clamp-2 text-[15px] font-semibold capitalize leading-snug text-foreground group-hover:text-primary group-focus-visible:underline sm:truncate sm:normal-case">
+                          <span className="sm:hidden">{name.toLowerCase()}</span>
+                          <span className="hidden sm:inline">{name}</span>
                         </p>
                         <div className="isg-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
                           <span className="isg-due__chip font-mono">{policy.numero_poliza}</span>
                           {policy.companies?.name && <CompanyTag name={policy.companies.name} />}
                           {policy.tipo && <TypeTag tipo={policy.tipo} />}
-                          <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{formatDateLong(policy.vigencia_fin)}</span>
+                          <span className="max-sm:!hidden whitespace-nowrap font-mono text-[11px] uppercase tracking-wide text-muted-foreground">{formatDateLong(policy.vigencia_fin)}</span>
                         </div>
                         {(() => {
                           const sum = summarizePolicyNotes(policy.notas)
@@ -418,7 +425,7 @@ export default async function AdminDashboard() {
                       {policy.status && policy.status !== "Pendiente" && (
                         <RenewalStatusBadge status={policy.status} className="hidden md:inline-flex" />
                       )}
-                      <Deadline days={days} />
+                      <Deadline days={days} className="hidden sm:inline-flex" />
                       {whatsapp ? (
                         <WhatsAppButton href={whatsapp} label={`Escribirle a ${name} por WhatsApp`} />
                       ) : (

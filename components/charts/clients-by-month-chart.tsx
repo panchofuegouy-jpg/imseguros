@@ -47,7 +47,7 @@ export function ClientsByMonthChart({ clients }: ClientsByMonthChartProps) {
       figure={String(total)}
       figureLabel={`en 12 meses · ${current.count} este mes · pico en ${peak.label}`}
     >
-      <div className="isg-chart__area h-[230px]">
+      <div className="isg-chart__area h-[150px] sm:h-[230px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={months} margin={{ top: 12, right: 14, left: 14, bottom: 0 }}>
             <defs>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { FileText, Search, User } from "lucide-react"
+import { ChevronRight, FileText, Search } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import {
   CommandDialog,
@@ -117,17 +117,17 @@ export function GlobalSearch() {
         onOpenChange={setOpen}
         title="Buscar"
         description="Buscá un cliente por nombre, cédula o teléfono, o una póliza por su número."
-        className="top-[18%] translate-y-0 sm:max-w-xl"
+        className="top-3 flex max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-0 rounded-3xl border-border/60 shadow-[0_30px_80px_-20px_rgb(20_34_36/.45)] sm:top-[12%] sm:max-h-[min(640px,80dvh)] sm:max-w-xl [&>[data-slot=command]]:flex [&>[data-slot=command]]:min-h-0 [&>[data-slot=command]]:flex-1 [&>[data-slot=command]]:flex-col"
         showCloseButton={false}
         shouldFilter={false}
       >
         <CommandInput
           value={term}
           onValueChange={setTerm}
-          placeholder="Nombre, cédula, teléfono o número de póliza"
-          className="h-14 text-lg"
+          placeholder="Buscar cliente o póliza"
+          className="h-16 text-xl"
         />
-        <CommandList className="max-h-[60vh]">
+        <CommandList className="max-h-none min-h-0 flex-1 overscroll-contain px-1 pb-2 [-webkit-overflow-scrolling:touch]">
           {!hasQuery && (
             <p className="px-4 py-8 text-center text-base text-muted-foreground">
               Escribí al menos dos letras para empezar.
@@ -142,46 +142,36 @@ export function GlobalSearch() {
             <p className="px-4 py-8 text-center text-base text-muted-foreground">Buscando…</p>
           )}
           {clients.length > 0 && (
-            <CommandGroup heading="Clientes">
+            <CommandGroup heading={`Clientes · ${clients.length}`}>
               {clients.map((client) => (
                 <CommandItem
                   key={client.id}
                   value={`cliente-${client.id}`}
                   onSelect={() => go(`/admin/clientes/${client.id}`)}
-                  className="gap-3 py-3 text-base"
+                  className="group/item gap-3 rounded-2xl px-3 py-3.5 data-[selected=true]:bg-primary/[0.07]"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-                    <User className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{client.nombre}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {[client.documento && `C.I. ${client.documento}`, client.telefono].filter(Boolean).join(" · ") ||
-                        "Sin datos de contacto"}
-                    </span>
-                  </span>
+                  <span className="min-w-0 flex-1 truncate text-lg font-semibold capitalize">{client.nombre.toLowerCase()}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/40 transition-transform group-data-[selected=true]/item:translate-x-0.5 group-data-[selected=true]/item:text-primary" aria-hidden />
                 </CommandItem>
               ))}
             </CommandGroup>
           )}
           {policies.length > 0 && (
-            <CommandGroup heading="Pólizas">
+            <CommandGroup heading={`Pólizas · ${policies.length}`}>
               {policies.map((policy) => (
                 <CommandItem
                   key={policy.id}
                   value={`poliza-${policy.id}`}
                   onSelect={() => go(`/admin/clientes/${policy.client_id}`)}
-                  className="gap-3 py-3 text-base"
+                  className="group/item gap-3 rounded-2xl px-3 py-3.5 data-[selected=true]:bg-primary/[0.07]"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-                    <FileText className="size-5" aria-hidden />
-                  </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">Póliza {policy.numero_poliza}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
+                    <span className="block truncate text-lg font-semibold">Póliza {policy.numero_poliza}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
                       {[policy.clients?.nombre, policy.companies?.name].filter(Boolean).join(" · ")}
                     </span>
                   </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/40 transition-transform group-data-[selected=true]/item:translate-x-0.5 group-data-[selected=true]/item:text-primary" aria-hidden />
                 </CommandItem>
               ))}
             </CommandGroup>

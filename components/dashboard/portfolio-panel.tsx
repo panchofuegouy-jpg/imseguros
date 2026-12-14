@@ -12,7 +12,7 @@ export function PortfolioPanel({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby="cartera"
-      className="pp-scope relative isolate overflow-clip rounded-3xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-5 text-[var(--pp-fg)] shadow-[var(--pp-shadow)] sm:p-7"
+      className="pp-scope relative isolate overflow-clip rounded-3xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5 text-[var(--pp-fg)] shadow-[var(--pp-shadow)] sm:p-7"
     >
       {/* Grilla de 24 px que se desvanece hacia abajo */}
       <div
@@ -29,7 +29,7 @@ export function PortfolioPanel({ children }: { children: ReactNode }) {
       <div aria-hidden className="pointer-events-none absolute -right-32 bottom-[-12rem] -z-10 size-[26rem] rounded-full bg-[#7fc3bd]/30 blur-[100px] dark:bg-[#1f5257]/60" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-[var(--pp-accent)]/60 to-transparent" />
 
-      <div className="mb-5 flex items-center gap-2.5">
+      <div className="mb-3 flex items-center gap-2.5 px-1 sm:mb-5 sm:px-0">
         <span className="relative flex size-2">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--pp-accent)] opacity-60 motion-reduce:hidden" />
           <span className="relative inline-flex size-2 rounded-full bg-[var(--pp-accent)]" />
@@ -38,7 +38,7 @@ export function PortfolioPanel({ children }: { children: ReactNode }) {
           La cartera · en vivo
         </h2>
       </div>
-      <div className="space-y-4">{children}</div>
+      <div className="space-y-3 sm:space-y-4">{children}</div>
     </section>
   )
 }
@@ -64,7 +64,7 @@ export function PortfolioStat({
     <Link
       href={href}
       className={cn(
-        "group relative isolate flex flex-col gap-5 overflow-clip rounded-2xl border p-4 outline-none backdrop-blur-sm transition-[background-color,border-color,transform] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-0.5 focus-visible:border-[var(--pp-accent)] sm:p-5",
+        "group relative isolate flex flex-col gap-3 overflow-clip rounded-2xl border p-3.5 outline-none sm:gap-5 sm:p-4 backdrop-blur-sm transition-[background-color,border-color,transform] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-0.5 focus-visible:border-[var(--pp-accent)] sm:p-5",
         highlight
           ? "border-[var(--pp-accent)]/35 bg-gradient-to-br from-[var(--pp-accent)]/[0.16] via-[var(--pp-glass)] to-transparent shadow-[0_0_0_1px_rgb(127_195_189/.08),0_20px_50px_-20px_rgb(47_143_135/.7)]"
           : "pp-glass border-[var(--pp-border)] hover:border-[var(--pp-accent)]/30 hover:brightness-[1.03]",
@@ -88,7 +88,7 @@ export function PortfolioStat({
 
       <div className="flex items-start justify-between">
         <Icon
-          className="size-8 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110"
+          className="size-6 transition-transform sm:size-8 duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:scale-110"
           strokeWidth={1.5}
           style={{ color: tint, filter: `drop-shadow(0 0 ${highlight ? 10 : 6}px ${alert ? "rgb(240 198 119 / .55)" : "rgb(127 195 189 / .6)"})` }}
           aria-hidden
@@ -103,14 +103,14 @@ export function PortfolioStat({
           className={cn(
             "font-display tabular-nums",
             highlight
-              ? "bg-gradient-to-b from-[var(--pp-fg)] via-[var(--pp-hi)] to-[var(--pp-accent)] bg-clip-text text-4xl text-transparent sm:text-5xl"
-              : "text-3xl text-[var(--pp-fg)] sm:text-4xl",
+              ? "bg-gradient-to-b from-[var(--pp-fg)] via-[var(--pp-hi)] to-[var(--pp-accent)] bg-clip-text text-[34px] leading-none text-transparent sm:text-5xl"
+              : "text-[30px] leading-none text-[var(--pp-fg)] sm:text-4xl",
           )}
           style={highlight ? { filter: "drop-shadow(0 0 18px rgb(127 195 189 / .45))" } : undefined}
         >
           {value}
         </p>
-        <p className={cn("mt-1 text-sm", highlight ? "font-medium text-[var(--pp-hi)]" : "text-[var(--pp-muted)]")}>
+        <p className={cn("mt-1.5 text-[13px] leading-tight sm:text-sm", highlight ? "font-medium text-[var(--pp-hi)]" : "text-[var(--pp-muted)]")}>
           {label}
           {alert && <span className="sr-only"> (requiere atención)</span>}
         </p>

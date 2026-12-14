@@ -333,7 +333,54 @@ export function ClientPageContent({ initialClients, onClientsUpdate }: ClientPag
             </div>
             </section>
 
-            <div className="relative overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
+            {/* Celular: una tarjeta por cliente, con el nombre como protagonista. */}
+            <ul className="space-y-1.5 md:hidden">
+                {paginatedClients.map((client) => {
+                    const digits = client.telefono?.replace(/\D/g, "") ?? "";
+                    const phone = digits ? (digits.startsWith("598") ? digits : digits.startsWith("0") ? "598" + digits.slice(1) : "598" + digits) : "";
+                    const count = client.policies?.[0]?.count ?? 0;
+                    return (
+                        <li
+                            key={client.id}
+                            className="group/card relative flex items-center gap-2 overflow-hidden rounded-[18px] border border-border/60 bg-gradient-to-br from-card via-card to-accent/40 py-2.5 pl-4 pr-2 shadow-[0_1px_0_rgb(255_255_255/.7)_inset,0_12px_28px_-22px_rgb(20_34_36/.55)] transition-transform duration-200 active:scale-[.985] dark:from-white/[0.05] dark:via-white/[0.03] dark:to-primary/10"
+                        >
+                            {/* Filo de luz y barra de acento */}
+                            <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+                            <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-primary to-primary/30 shadow-[0_0_10px_rgb(47_143_135/.55)]" />
+                            <Link href={`/admin/clientes/${client.id}`} className="min-w-0 flex-1 outline-none">
+                                <span className="line-clamp-2 text-[16px] font-semibold capitalize leading-[1.2] tracking-[-0.01em] text-foreground">
+                                    {client.nombre.toLowerCase()}
+                                </span>
+                                <span className="mt-1 flex items-center gap-1.5 font-mono text-[11px] leading-none tabular-nums text-muted-foreground">
+                                    <span className="rounded-md bg-primary/10 px-1.5 py-[3px] font-semibold text-primary">#{client.numero_cliente || "—"}</span>
+                                    <span className="rounded-md bg-muted/70 px-1.5 py-[3px]">{count} {count === 1 ? "PÓL" : "PÓLS"}</span>
+                                    {client.documento && <span className="truncate">{client.documento}</span>}
+                                </span>
+                            </Link>
+                            {phone && (
+                                <a
+                                    href={`https://wa.me/${phone}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Abrir WhatsApp de ${client.nombre}`}
+                                    className="grid size-10 shrink-0 place-items-center rounded-full border border-[#25d366]/25 bg-[#25d366]/10 text-[#1f9d55] shadow-[0_0_16px_-6px_rgb(37_211_102/.6)] transition-transform active:scale-90"
+                                >
+                                    <WhatsAppIcon className="size-[18px]" />
+                                </a>
+                            )}
+                            <Link
+                                href={`/admin/clientes/${client.id}`}
+                                aria-label={`Ver ficha de ${client.nombre}`}
+                                className="grid size-10 shrink-0 place-items-center rounded-full border border-border/60 bg-background/70 text-foreground/70 transition-transform active:scale-90"
+                            >
+                                <ArrowRight className="size-4" />
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+
+            <div className="relative hidden overflow-clip rounded-2xl border bg-card shadow-[0_1px_0_rgb(255_255_255/.6)_inset,0_18px_40px_-28px_rgb(20_34_36/.35)] md:block dark:shadow-[0_1px_0_rgb(255_255_255/.04)_inset,0_18px_40px_-24px_rgb(0_0_0/.7)]">
                 <span aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
                 <Table className="isg-due-table table-fixed [&_td]:py-3 [&_th]:h-11">
                     <TableHeader>
