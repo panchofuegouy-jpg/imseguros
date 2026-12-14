@@ -16,7 +16,7 @@ import PolicyForm from "@/components/policy-form";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CopyTile, CopyText } from '@/components/brand/copy-field';
 import { PolicyDocPreview } from '@/components/policy-doc-preview';
-import { Mail, Phone, Edit, Trash2, Eye, Search, MessageCircle, Send, MapPin, IdCard, Building2, Sparkles, Cake } from 'lucide-react';
+import { Mail, Phone, Edit, Trash2, Eye, Search, MessageCircle, Send, MapPin, IdCard, Building2, Sparkles, Cake, StickyNote } from 'lucide-react';
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
@@ -593,16 +593,24 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
         return (
             <div className="flex flex-wrap items-center justify-center gap-1">
                 {unique.map((url, index) => (
-                    <button
-                        key={url}
-                        type="button"
-                        onClick={() => setDocPreview({ urls: unique.map(resolvePolicyFileUrl), title: policy.numero_poliza, index })}
-                        className="isg-docchip"
-                        title={`Ver documento ${index + 1}`}
-                    >
-                        <Eye className="h-3 w-3" />
-                        {unique.length > 1 && index + 1}
-                    </button>
+                    <TooltipProvider key={url} delayDuration={150}>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    type="button"
+                                    onClick={() => setDocPreview({ urls: unique.map(resolvePolicyFileUrl), title: policy.numero_poliza, index })}
+                                    className="isg-docchip"
+                                    aria-label={unique.length > 1 ? `Ver documento ${index + 1}` : "Ver documento"}
+                                >
+                                    <Eye className="h-3 w-3" />
+                                    {unique.length > 1 && index + 1}
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                                <p className="text-xs">{unique.length > 1 ? `Ver documento ${index + 1}` : "Ver documento"}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 ))}
             </div>
         );
@@ -943,7 +951,8 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                               <TableHeader>
                                 <TableRow className="hover:bg-transparent">
                                   <TableHead className="px-1 text-center text-xs min-w-max">Póliza</TableHead>
-                                  <TableHead className="border-l border-dashed border-border px-1 text-xs min-w-max">Notas</TableHead>
+                                  <TableHead className="border-l border-dashed border-border px-2 text-left text-xs min-w-max">Asegurado</TableHead>
+                                  <TableHead className="w-12 border-l border-dashed border-border px-1 text-center text-xs">Notas</TableHead>
                                   <TableHead className="border-l border-dashed border-border px-1 text-center text-xs min-w-max">Aseguradora</TableHead>
                                   <TableHead className="border-l border-dashed border-border px-1 text-center text-xs min-w-max">Tipo</TableHead>
                                   <TableHead className="border-l border-dashed border-border px-1 text-center text-xs min-w-max">Prima</TableHead>
@@ -957,13 +966,20 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                                 {filteredPolicies.map((policy) => (
                                   <TableRow key={policy.id}>
                                     <TableCell className="px-1 text-center font-mono font-medium min-w-max">{policy.numero_poliza}</TableCell>
-                                    <TableCell className="border-l border-dashed border-border px-1 text-left text-xs min-w-max">
+                                    <TableCell className="border-l border-dashed border-border px-2 text-left text-xs">
+                                      {policy.nombre_asegurado ? (
+                                        <span className="block max-w-[200px] truncate font-medium text-foreground/90" title={policy.nombre_asegurado}>{policy.nombre_asegurado}</span>
+                                      ) : (
+                                        <span className="text-foreground/50">—</span>
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="w-12 border-l border-dashed border-border px-1 text-center text-xs">
                                       {policy.notas ? (
                                         <TooltipProvider>
                                           <Tooltip>
                                             <TooltipTrigger asChild>
-                                              <span className="block text-foreground/80 cursor-help border-b border-dotted border-foreground/30">
-                                                {policy.notas.substring(0, 40)}...
+                                              <span className="inline-flex size-8 cursor-help items-center justify-center rounded-lg border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:text-primary" aria-label="Ver notas">
+                                                <StickyNote className="h-3.5 w-3.5" />
                                               </span>
                                             </TooltipTrigger>
                                             <TooltipContent side="top" className="max-w-xs">
@@ -972,7 +988,7 @@ export function ClientDetailPageContent({ client, initialPolicies, companies, ha
                                           </Tooltip>
                                         </TooltipProvider>
                                       ) : (
-                                        <span className="text-foreground/50">N/A</span>
+                                        <span className="text-foreground/50">—</span>
                                       )}
                                     </TableCell>
                                     <TableCell className="border-l border-dashed border-border px-1 text-center">
